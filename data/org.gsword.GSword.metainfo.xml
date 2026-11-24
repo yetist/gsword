@@ -81,6 +81,19 @@
   <translation type="gettext">gsword</translation>
 
   <releases>
+    <release version="0.4.0" date="2026-11-24">
+      <description>
+        <p>Maintainability, reliability, and reference handling update.</p>
+        <ul>
+          <li>Refactor window pages into GObject page objects with clearer ownership and lifecycle.</li>
+          <li>Split window, reader, library, and notes code into focused modules.</li>
+          <li>Unify reference parsing and localization across reading, plans, and search.</li>
+          <li>Fix failed reference parses leaving partially populated results.</li>
+          <li>Add headless UI smoke tests and improve CI and AddressSanitizer coverage.</li>
+          <li>Use the installed icon theme directory at runtime for distribution packages.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-11-10">
       <description>
         <p>Reader improvements and reliability update.</p>
