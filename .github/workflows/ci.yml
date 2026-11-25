@@ -44,6 +44,7 @@ jobs:
             libgtksourceview-5-dev \
             liblzma-dev \
             libsqlite3-dev \
+            libwebkitgtk-6.0-dev \
             libxml2-dev \
             meson \
             ninja-build \
