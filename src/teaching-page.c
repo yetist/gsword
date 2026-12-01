@@ -5,6 +5,7 @@
  */
 
 #include "teaching-page.h"
+#include "gsword-ui.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -244,10 +245,7 @@ gsword_teaching_page_new(GswordWindow *window)
     back = gtk_button_new_with_label(_("Back to reading"));
     fullscreen = gtk_button_new_with_label(_("Fullscreen"));
 
-    gtk_widget_set_margin_top(toolbar, 8);
-    gtk_widget_set_margin_bottom(toolbar, 8);
-    gtk_widget_set_margin_start(toolbar, 12);
-    gtk_widget_set_margin_end(toolbar, 12);
+    gsword_ui_set_margins(toolbar, 8, 8, 12, 12);
     page->ref_entry = GTK_ENTRY(gtk_entry_new());
     gtk_editable_set_editable(GTK_EDITABLE(page->ref_entry), FALSE);
     gtk_widget_set_hexpand(GTK_WIDGET(page->ref_entry), TRUE);

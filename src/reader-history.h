@@ -37,8 +37,6 @@ const GswordReaderHistoryEntry *gsword_reader_history_forward(
     GswordReaderHistory *history);
 const GswordReaderHistoryEntry *gsword_reader_history_get_entry(
     GswordReaderHistory *history, guint index);
-const GswordReaderHistoryEntry *gsword_reader_history_get_current(
-    GswordReaderHistory *history);
 guint gsword_reader_history_get_length(GswordReaderHistory *history);
 gint gsword_reader_history_get_current_index(GswordReaderHistory *history);
 void gsword_reader_history_set_current(GswordReaderHistory *history,

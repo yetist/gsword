@@ -17,6 +17,9 @@
 #include "prayer-store.h"
 #include "insight-store.h"
 #include "bookmark-store.h"
+#include "gsword-link.h"
+#include "reader-page.h"
+#include "study-panel.h"
 
 G_BEGIN_DECLS
 
@@ -41,6 +44,8 @@ void gsword_window_close_library(GswordWindow *self);
 GswManager *gsword_window_get_manager(GswordWindow *self);
 GSettings *gsword_window_get_settings(GswordWindow *self);
 GswModule *gsword_window_get_module(GswordWindow *self);
+GswordReaderPage *gsword_window_get_reader_page(GswordWindow *self);
+GswordStudyPanel *gsword_window_get_study_panel(GswordWindow *self);
 gboolean gsword_window_module_is_writable(GswordWindow *self,
                                           GswModuleInfo *info);
 gboolean gsword_window_book_names_follow_ui(GswordWindow *self);
@@ -74,6 +79,10 @@ void gsword_window_clear_list(GtkListBox *list);
 void gsword_window_load_module(GswordWindow *self, const gchar *name);
 void gsword_window_refresh_reader(GswordWindow *self);
 void gsword_window_refresh_search_index(GswordWindow *self);
+void gsword_window_search_attribute(GswordWindow *self,
+                                    const gchar *level1,
+                                    const gchar *level2,
+                                    const gchar *value);
 void gsword_window_sync_workspace_from_reader(GswordWindow *self);
 void gsword_window_focus_reference(GswordWindow *self);
 void gsword_window_open_current_note(GswordWindow *self);
@@ -100,6 +109,17 @@ gboolean gsword_window_open_reference(GswordWindow *self,
 gboolean gsword_window_open_module_reference(GswordWindow *self,
                                              const gchar *module_name,
                                              const gchar *reference);
+
+typedef enum {
+    GSWORD_LINK_SOURCE_UNKNOWN,
+    GSWORD_LINK_SOURCE_READER,
+    GSWORD_LINK_SOURCE_STUDY,
+    GSWORD_LINK_SOURCE_RESOURCE,
+    GSWORD_LINK_SOURCE_LIBRARY
+} GswordLinkSource;
+
+gboolean gsword_window_handle_link(GswordWindow *self, const gchar *uri,
+                                   GswordLinkSource source);
 
 gchar *gsword_window_current_reference(GswordWindow *self);
 gchar *gsword_window_current_start_reference(GswordWindow *self);

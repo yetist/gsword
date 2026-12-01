@@ -53,7 +53,7 @@ make_module(const gchar *prefix)
         "<w lemma=\"strong:G26\" morph=\"N-ASF\">love</w> "
         "<note>note text</note> "
         "<q who=\"Jesus\">red words</q> "
-        "<reference>John 3:16</reference> "
+        "<reference osisRef=\"John.3.16\">John 3:16</reference> "
         "<gloss>gloss text</gloss> "
         "<img src=\"map.png\"/>";
     gchar *dir = g_build_filename(prefix, "modules", "texts", "rawtext",
@@ -199,11 +199,13 @@ test_render_options(void)
     html = gsw_module_get_render_html(module, &error);
     g_assert_no_error(error);
     g_assert_nonnull(strstr(html, "<div class=\"gsw-heading\">Heading</div>"));
-    g_assert_nonnull(strstr(html, "<span class=\"gsw-strongs\">G26</span>"));
+    g_assert_nonnull(strstr(html,
+        "<a class=\"gsw-strongs\" href=\"gsword://strong/G26\">G26</a>"));
     g_assert_nonnull(strstr(html, "<span class=\"gsw-morph\">N-ASF</span>"));
     g_assert_nonnull(strstr(html, "class=\"gsw-footnote\""));
     g_assert_nonnull(strstr(html, "class=\"gsw-words-of-christ\""));
-    g_assert_nonnull(strstr(html, "class=\"gsw-crossref\""));
+    g_assert_nonnull(strstr(html,
+        "<a class=\"gsw-crossref\" href=\"gsword://verse/John.3.16\">"));
     g_assert_nonnull(strstr(html, "<img src=\"map.png\""));
     g_free(html);
     g_assert_true(gsw_module_set_option(module, "Footnotes", "Off"));

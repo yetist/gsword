@@ -72,3 +72,11 @@ if gtk4_dep.found()
     c_args: ['-Wno-deprecated-declarations'],
     install: false)
 endif
+
+# Phase 0 WebKitGTK 6.0 probe. This is verification tooling, not part of
+# the application.
+if gtk4_dep.found()
+  executable('gsword-webkit-probe', 'webkit-probe.c',
+    dependencies: [gsword_dep, gtk4_dep, webkit_dep],
+    install: false)
+endif

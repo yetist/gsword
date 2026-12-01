@@ -18,21 +18,34 @@ if gtk4_dep.found() and adw_dep.found() and sqlite3_dep.found()
     app_c_args += '-DHAVE_GTKSOURCEVIEW=1'
   endif
 
-  gsword_app = executable('gsword',
-    ['main.c', 'application.c', 'window.c', 'window-services.c', 'reader-history.c',
-     'search-page.c', 'teaching-page.c', 'resource-page.c', 'image-utils.c', 'image-view.c',
-     'notes-page.c', 'plan-page.c', 'devotion-page.c',
-     'memory-page.c', 'library-page.c', 'module-sidebar.c',
-     'study-panel.c', 'workspace-page.c', 'workspace-pane.c',
-     'reader-page.c', 'reader-toolbar.c', 'preferences-dialog.c',
-     'notes-store.c', 'plan-store.c', 'prayer-store.c', 'insight-store.c',
-     'bookmark-store.c', 'app-db.c', 'app-schema.c', 'personal-page.c',
-     'today-page.c',
-     'prayer-page.c', 'insight-page.c', 'bookmark-page.c',
-     'collections-page.c', 'app-paths.c', 'app-locale.c',
-     'reference-utils.c', 'reference-selection.c', 'verse-preview.c',
-     'gsword-page.c', 'window-help.c', 'window-pages.c', 'window-actions.c', 'window-session.c', 'reader-context-menu.c', 'reader-copy.c', 'reader-range.c', 'reader-reference-sync.c', 'notes-editor.c', 'notes-list.c', 'library-module-row.c', 'library-module-details.c', 'library-source-dialog.c', 'library-install-queue.c',
-     'gsword-reference-chooser.c', 'gsword-reference-parser.c'],
+  app_sources = [
+    'main.c', 'application.c', 'window.c', 'window-services.c', 'reader-history.c',
+    'search-page.c', 'teaching-page.c', 'resource-page.c', 'image-utils.c', 'image-view.c',
+    'notes-page.c', 'plan-page.c', 'devotion-page.c',
+    'memory-page.c', 'library-page.c', 'module-sidebar.c',
+    'study-panel.c', 'workspace-page.c', 'workspace-pane.c',
+    'reader-page.c', 'reader-toolbar.c', 'preferences-dialog.c',
+    'notes-store.c', 'plan-store.c', 'prayer-store.c', 'insight-store.c',
+    'bookmark-store.c', 'app-db.c', 'app-schema.c', 'personal-page.c',
+    'today-page.c',
+    'prayer-page.c', 'insight-page.c', 'bookmark-page.c',
+    'collections-page.c', 'app-paths.c', 'app-locale.c',
+    'reference-utils.c', 'format-utils.c', 'gsword-ui.c', 'gsword-crossref.c', 'reference-selection.c', 'verse-preview.c',
+    'gsword-page.c', 'window-help.c', 'window-pages.c', 'window-actions.c', 'window-session.c', 'reader-context-menu.c', 'reader-crossref.c', 'reader-copy.c', 'reader-range.c', 'reader-reference-sync.c', 'notes-editor.c', 'notes-list.c', 'library-module-row.c', 'library-module-details.c', 'library-source-dialog.c', 'library-install-queue.c',
+    'study-original.c', 'study-lexicon.c', 'study-commentary.c', 'study-strongs.c',
+    'gsword-reference-chooser.c', 'gsword-reference-parser.c',
+    'gsword-html-parser.c', 'gsword-html-sanitizer.c', 'gsword-html-document.c',
+    'gsword-html-markup.c', 'gsword-link.c', 'gsword-strong.c',
+    'gsword-commentary.c',
+    'gsword-content-view.c', 'reader-html.c', 'markdown.c',
+    'window-links.c',
+  ]
+
+  app_deps += webkit_dep
+  app_deps += cmark_dep
+  app_sources += ['gsword-webkit-context.c', 'gsword-webkit-path.c']
+
+  gsword_app = executable('gsword', app_sources,
     dependencies: app_deps,
     c_args: app_c_args,
     install: true,

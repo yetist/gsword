@@ -8,6 +8,7 @@ xvfb_run = find_program('xvfb-run', required: false)
 reference_chooser_sources = files(
   '../src/gsword-reference-chooser.c',
   '../src/gsword-reference-parser.c',
+  '../src/gsword-ui.c',
 )
 
 if gtk4_dep.found()
@@ -23,6 +24,12 @@ if get_option('tests')
   test_config = executable('test-config', 'test-config.c',
     dependencies: [gsword_dep, glib_dep])
   test('config', test_config)
+  test_markdown = executable('test-markdown',
+    ['test-markdown.c', '../src/markdown.c',
+     '../src/gsword-html-parser.c', '../src/gsword-html-sanitizer.c'],
+    include_directories: include_directories('../src'),
+    dependencies: [glib_dep, cmark_dep])
+  test('markdown', test_markdown)
 
   test_version = executable('test-version', 'test-version.c',
     dependencies: [gsword_dep, glib_dep])
@@ -31,6 +38,39 @@ if get_option('tests')
   test_utils = executable('test-utils', 'test-utils.c',
     dependencies: [gsword_dep, glib_dep])
   test('utils', test_utils)
+
+  test_html = executable('test-html',
+    ['test-html.c', '../src/gsword-html-parser.c',
+     '../src/gsword-html-sanitizer.c',
+     '../src/gsword-html-document.c', '../src/gsword-html-markup.c'],
+    include_directories: include_directories('../src'),
+    dependencies: [glib_dep])
+  test('html', test_html)
+
+  test_link = executable('test-link',
+    ['test-link.c', '../src/gsword-link.c'],
+    include_directories: include_directories('../src'),
+    dependencies: [glib_dep])
+  test('link', test_link)
+
+  test_strong = executable('test-strong',
+    ['test-strong.c', '../src/gsword-strong.c'],
+    include_directories: include_directories('../src'),
+    dependencies: [glib_dep])
+  test('strong', test_strong)
+
+  test_commentary = executable('test-commentary',
+    ['test-commentary.c', '../src/gsword-commentary.c',
+     '../src/gsword-html-parser.c'],
+    include_directories: include_directories('../src'),
+    dependencies: [glib_dep])
+  test('commentary', test_commentary)
+
+  test_webkit_path = executable('test-webkit-path',
+    ['test-webkit-path.c', '../src/gsword-webkit-path.c'],
+    include_directories: include_directories('../src'),
+    dependencies: [glib_dep])
+  test('webkit-path', test_webkit_path)
 
   test_manager = executable('test-manager', 'test-manager.c',
     dependencies: [gsword_dep, glib_dep])
@@ -62,7 +102,12 @@ if get_option('tests')
     dependencies: [gsword_dep, glib_dep])
   test('verse-list', test_verse_list)
 
-  test_reader = executable('test-reader', 'test-reader.c',
+  test_reader = executable('test-reader',
+    ['test-reader.c', '../src/reader-html.c',
+     '../src/gsword-html-document.c', '../src/gsword-html-parser.c',
+     '../src/gsword-html-sanitizer.c', '../src/gsword-crossref.c',
+     '../src/gsword-reference-parser.c'],
+    include_directories: include_directories('../src'),
     dependencies: [gsword_dep, glib_dep, zlib_dep],
     c_args: ['-DGSW_TEST_LOCALE_DIR="' + meson.project_source_root() + '/data/locales.d"'])
   test('reader', test_reader)
@@ -199,6 +244,38 @@ if get_option('tests')
     timeout: 120)
 
   if gtk4_dep.found()
+    content_view_sources = files(
+      '../src/gsword-content-view.c',
+      '../src/gsword-html-document.c',
+      '../src/gsword-html-parser.c',
+      '../src/gsword-html-sanitizer.c',
+      '../src/gsword-webkit-path.c',
+    )
+    content_view_deps = [gsword_dep, gtk4_dep]
+    content_view_sources += files('../src/gsword-webkit-context.c')
+    content_view_deps += webkit_dep
+
+    test_content_view = executable('test-content-view',
+      ['test-content-view.c'] + content_view_sources,
+      include_directories: include_directories('../src'),
+      dependencies: content_view_deps,
+    )
+    if xvfb_run.found() and get_option('b_sanitize') == 'none'
+      test('content-view', xvfb_run,
+        args: ['-a', test_content_view],
+        env: [
+          'GSETTINGS_BACKEND=memory',
+          'ASAN_OPTIONS=detect_leaks=0',
+          'GDK_BACKEND=x11',
+          'GSK_RENDERER=cairo',
+          'WEBKIT_DISABLE_COMPOSITING_MODE=1',
+          'NO_AT_BRIDGE=1',
+          'GTK_A11Y=none',
+        ],
+        is_parallel: false,
+        timeout: 60)
+    endif
+
     test_reference_chooser = executable('test-reference-chooser',
       ['test-reference-chooser.c'] + reference_chooser_sources,
       include_directories: include_directories('../src'),

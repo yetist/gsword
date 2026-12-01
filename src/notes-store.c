@@ -457,6 +457,7 @@ gsword_notes_store_get_favorites_list_id(GswordNotesStore *self)
     sqlite3_stmt *stmt = NULL;
     gint64 id = 0;
 
+    g_return_val_if_fail(self != NULL, 0);
     if (sqlite3_prepare_v2(self->db,
             "SELECT id FROM verse_lists WHERE kind = 'favorites' LIMIT 1",
             -1, &stmt, NULL) == SQLITE_OK &&

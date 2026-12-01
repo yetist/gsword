@@ -5,6 +5,7 @@
  */
 
 #include "memory-page.h"
+#include "gsword-ui.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -402,14 +403,8 @@ gsword_memory_page_new(GswordWindow *window)
                                   _("Hide words"), NULL });
 
     gsword_page_set_window(GSWORD_PAGE(page), window);
-    gtk_widget_set_margin_top(left, 10);
-    gtk_widget_set_margin_bottom(left, 10);
-    gtk_widget_set_margin_start(left, 12);
-    gtk_widget_set_margin_end(left, 12);
-    gtk_widget_set_margin_top(right, 10);
-    gtk_widget_set_margin_bottom(right, 10);
-    gtk_widget_set_margin_start(right, 12);
-    gtk_widget_set_margin_end(right, 12);
+    gsword_ui_set_margins(left, 10, 10, 12, 12);
+    gsword_ui_set_margins(right, 10, 10, 12, 12);
 
     page->list = GTK_LIST_BOX(gtk_list_box_new());
     g_signal_connect_object(page->list, "row-selected",

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* SPDX-FileCopyrightText: Copyright (c) 2026 Xiaotian Wu <yetist@gmail.com> */
 #include "window.h"
+#include "gsword-ui.h"
 #include "window-help.h"
 #include "notes-store.h"
 #include "plan-store.h"
@@ -25,8 +26,6 @@
 
 #include <glib/gi18n.h>
 
-#define GSWORD_WINDOW_MIN_WIDTH 800
-#define GSWORD_WINDOW_MIN_HEIGHT 600
 #define GSWORD_WINDOW_PREFERRED_WIDTH 1280
 #define GSWORD_WINDOW_PREFERRED_HEIGHT 800
 
@@ -64,6 +63,23 @@ gsword_window_get_module(GswordWindow *self)
     GswordWindowPrivate *priv = gsword_window_get_instance_private(self);
 
     return priv->module;
+}
+
+GswordReaderPage *
+gsword_window_get_reader_page(GswordWindow *self)
+{
+    GswordWindowPrivate *priv = gsword_window_get_instance_private(self);
+
+    return priv->reader_page;
+}
+
+GswordStudyPanel *
+gsword_window_get_study_panel(GswordWindow *self)
+{
+    GswordWindowPrivate *priv = gsword_window_get_instance_private(self);
+
+    return priv->reader_page != NULL
+         ? gsword_reader_page_get_study_panel(priv->reader_page) : NULL;
 }
 
 GswordNotesStore *
@@ -558,6 +574,19 @@ gsword_window_refresh_search_index(GswordWindow *self)
 }
 
 void
+gsword_window_search_attribute(GswordWindow *self, const gchar *level1,
+                               const gchar *level2, const gchar *value)
+{
+    GswordWindowPrivate *priv = gsword_window_get_instance_private(self);
+
+    if (priv->search_page == NULL)
+        return;
+    gsword_window_show_page(self, "search");
+    gsword_search_page_set_attribute_query(priv->search_page, level1, level2,
+                                           value);
+}
+
+void
 gsword_window_sync_workspace_from_reader(GswordWindow *self)
 {
     GswordWindowPrivate *priv = gsword_window_get_instance_private(self);
@@ -722,6 +751,7 @@ gsword_window_open_commentary_module(GswordWindow *self, const gchar *name)
     gsword_study_panel_set_visible(panel, TRUE);
     gsword_study_panel_show_commentary(panel);
     gsword_study_panel_refresh(panel);
+    gsword_window_refresh_reader(self);
     gsword_window_show_page(self, "reader");
     gsword_window_set_status(self, _("Commentary opened in study panel"));
 }
@@ -843,36 +873,8 @@ gsword_window_build(GswordWindow *self)
     priv->sidebar_visible = TRUE;
     gtk_window_set_title(GTK_WINDOW(self), "GSword");
     gtk_window_set_icon_name(GTK_WINDOW(self), "org.gsword.GSword");
-    {
-        gint width = GSWORD_WINDOW_PREFERRED_WIDTH;
-        gint height = GSWORD_WINDOW_PREFERRED_HEIGHT;
-        GdkDisplay *display = gdk_display_get_default();
-
-        if (display != NULL) {
-            GListModel *monitors = gdk_display_get_monitors(display);
-
-            if (monitors != NULL && g_list_model_get_n_items(monitors) > 0) {
-                GdkMonitor *monitor = g_list_model_get_item(monitors, 0);
-
-                if (GDK_IS_MONITOR(monitor)) {
-                    GdkRectangle geometry;
-
-                    gdk_monitor_get_geometry(monitor, &geometry);
-                    width = CLAMP(geometry.width - 120,
-                                  GSWORD_WINDOW_MIN_WIDTH,
-                                  GSWORD_WINDOW_PREFERRED_WIDTH);
-                    height = CLAMP(geometry.height - 120,
-                                   GSWORD_WINDOW_MIN_HEIGHT,
-                                   GSWORD_WINDOW_PREFERRED_HEIGHT);
-                }
-                g_clear_object(&monitor);
-            }
-            g_clear_object(&monitors);
-        }
-        gtk_window_set_default_size(GTK_WINDOW(self), width, height);
-    }
-    gtk_widget_set_size_request(GTK_WIDGET(self), GSWORD_WINDOW_MIN_WIDTH,
-                                GSWORD_WINDOW_MIN_HEIGHT);
+    gtk_window_set_default_size(GTK_WINDOW(self),
+        GSWORD_WINDOW_PREFERRED_WIDTH, GSWORD_WINDOW_PREFERRED_HEIGHT);
 
     toolbar_view = ADW_TOOLBAR_VIEW(adw_toolbar_view_new());
     header = ADW_HEADER_BAR(adw_header_bar_new());
@@ -956,10 +958,7 @@ gsword_window_build(GswordWindow *self)
     gtk_label_set_xalign(GTK_LABEL(status), 0.0f);
     gtk_widget_add_css_class(status, "caption");
     gtk_widget_add_css_class(status, "dim-label");
-    gtk_widget_set_margin_top(status, 4);
-    gtk_widget_set_margin_bottom(status, 4);
-    gtk_widget_set_margin_start(status, 10);
-    gtk_widget_set_margin_end(status, 10);
+    gsword_ui_set_margins(status, 4, 4, 10, 10);
     adw_toolbar_view_add_bottom_bar(toolbar_view, status);
     priv->status_label = GTK_LABEL(status);
     gsword_window_services_init(self, priv->status_label, priv->content_stack);
@@ -1107,9 +1106,13 @@ gsword_window_new(GtkApplication *application, GswManager *manager,
     gsword_window_build(self);
     gsword_window_load_settings(self);
     gsword_window_connect_session(self);
-    if (priv->reader_page != NULL)
-        gsword_study_panel_refresh_lexicons(
-            gsword_reader_page_get_study_panel(priv->reader_page));
+    if (priv->reader_page != NULL) {
+        GswordStudyPanel *panel = gsword_reader_page_get_study_panel(
+            priv->reader_page);
+
+        gsword_study_panel_refresh_lexicons(panel);
+        gsword_study_panel_refresh_originals(panel);
+    }
     gsword_window_populate_modules(self);
     gsword_workspace_page_restore(priv->workspace_page);
     if (priv->notes_page != NULL)

@@ -19,6 +19,10 @@ GtkWidget *gsword_search_page_widget(GswordSearchPage *page);
 void gsword_search_page_refresh_index(GswordSearchPage *page);
 void gsword_search_page_select_current(GswordSearchPage *page);
 void gsword_search_page_focus(GswordSearchPage *page);
+void gsword_search_page_set_attribute_query(GswordSearchPage *page,
+                                             const gchar *level1,
+                                             const gchar *level2,
+                                             const gchar *value);
 
 G_END_DECLS
 

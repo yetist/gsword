@@ -5,6 +5,7 @@
  */
 
 #include "today-page.h"
+#include "gsword-ui.h"
 #include "insight-store.h"
 #include "notes-store.h"
 #include "plan-store.h"
@@ -108,10 +109,7 @@ create_card(const gchar *title, const gchar *action, GCallback callback,
     GtkWidget *footer = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
 
     gtk_widget_add_css_class(card, "card");
-    gtk_widget_set_margin_top(card, 4);
-    gtk_widget_set_margin_bottom(card, 4);
-    gtk_widget_set_margin_start(card, 12);
-    gtk_widget_set_margin_end(card, 12);
+    gsword_ui_set_margins(card, 4, 4, 12, 12);
 
     gtk_label_set_xalign(GTK_LABEL(title_label), 0.0f);
     gtk_widget_add_css_class(title_label, "heading");
@@ -159,10 +157,7 @@ gsword_today_page_new(GswordWindow *window)
     g_return_val_if_fail(GSWORD_IS_WINDOW(window), NULL);
     gsword_page_set_window(GSWORD_PAGE(page), window);
 
-    gtk_widget_set_margin_top(box, 18);
-    gtk_widget_set_margin_bottom(box, 18);
-    gtk_widget_set_margin_start(box, 18);
-    gtk_widget_set_margin_end(box, 18);
+    gsword_ui_set_margins(box, 18, 18, 18, 18);
     gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
     gtk_widget_add_css_class(title, "title-1");
     gtk_label_set_xalign(GTK_LABEL(subtitle), 0.0f);

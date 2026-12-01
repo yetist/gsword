@@ -325,6 +325,7 @@ gsword_insight_store_create(GswordInsightStore *self, const gchar *title,
     sqlite3_stmt *stmt = NULL;
     gint64 id = 0;
 
+    g_return_val_if_fail(self != NULL, 0);
     if (!gsword_app_db_begin(self->app_db, error))
         return 0;
     if (sqlite3_prepare_v2(self->db,

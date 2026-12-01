@@ -5,6 +5,7 @@
  */
 
 #include "app-locale.h"
+#include "gsword-ui.h"
 #include "reader-toolbar.h"
 #include "reader-page.h"
 #include "preferences-dialog.h"
@@ -111,6 +112,30 @@ on_paragraph_spacing_changed(GtkSpinButton *spin, gpointer user_data)
 
     gsword_reader_page_set_paragraph_spacing(
         toolbar->page, gtk_spin_button_get_value_as_int(spin));
+}
+
+static void
+on_show_strongs_toggled(GtkCheckButton *button, gpointer user_data)
+{
+    GswordReaderToolbar *toolbar = user_data;
+    GSettings *settings = gsword_window_get_settings(toolbar->window);
+    gboolean show = gtk_check_button_get_active(button);
+
+    if (settings != NULL)
+        g_settings_set_boolean(settings, "reader-show-strongs", show);
+    gsword_reader_page_set_show_strongs(toolbar->page, show);
+}
+
+static void
+on_show_headings_toggled(GtkCheckButton *button, gpointer user_data)
+{
+    GswordReaderToolbar *toolbar = user_data;
+    GSettings *settings = gsword_window_get_settings(toolbar->window);
+    gboolean show = gtk_check_button_get_active(button);
+
+    if (settings != NULL)
+        g_settings_set_boolean(settings, "reader-show-headings", show);
+    gsword_reader_page_set_show_headings(toolbar->page, show);
 }
 
 static void
@@ -780,10 +805,7 @@ gsword_reader_toolbar_new(GswordWindow *window, GswordReaderPage *page)
     toolbar->page = page;
     toolbar->root = bar;
 
-    gtk_widget_set_margin_top(bar, 8);
-    gtk_widget_set_margin_bottom(bar, 8);
-    gtk_widget_set_margin_start(bar, 8);
-    gtk_widget_set_margin_end(bar, 8);
+    gsword_ui_set_margins(bar, 8, 8, 8, 8);
 
     back = gtk_button_new_from_icon_name("go-previous-symbolic");
     forward = gtk_button_new_from_icon_name("go-next-symbolic");
@@ -846,9 +868,7 @@ gsword_reader_toolbar_new(GswordWindow *window, GswordReaderPage *page)
     history_popover = gtk_popover_new();
     gtk_popover_set_autohide(GTK_POPOVER(history_popover), TRUE);
     history_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    history_title = gtk_label_new(_("Recent reading"));
-    gtk_label_set_xalign(GTK_LABEL(history_title), 0.0f);
-    gtk_widget_add_css_class(history_title, "heading");
+    history_title = gsword_ui_heading_label(_("Recent reading"));
     history_list = gtk_list_box_new();
     gtk_list_box_set_selection_mode(GTK_LIST_BOX(history_list),
                                     GTK_SELECTION_NONE);
@@ -931,14 +951,13 @@ gsword_reader_toolbar_new(GswordWindow *window, GswordReaderPage *page)
         GtkWidget *font_spin;
         GtkWidget *spacing_spin;
         GtkWidget *width_spin;
+        GtkWidget *strongs_check;
+        GtkWidget *headings_check;
         GtkAdjustment *adjustment;
 
         gtk_widget_add_css_class(title, "heading");
         gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
-        gtk_widget_set_margin_top(box, 12);
-        gtk_widget_set_margin_bottom(box, 12);
-        gtk_widget_set_margin_start(box, 12);
-        gtk_widget_set_margin_end(box, 12);
+        gsword_ui_set_margins(box, 12, 12, 12, 12);
         gtk_grid_set_row_spacing(GTK_GRID(grid), 8);
         gtk_grid_set_column_spacing(GTK_GRID(grid), 12);
 
@@ -959,11 +978,39 @@ gsword_reader_toolbar_new(GswordWindow *window, GswordReaderPage *page)
         width_spin = gtk_spin_button_new(adjustment, 20, 0);
         g_signal_connect(width_spin, "value-changed",
                          G_CALLBACK(on_reading_width_changed), toolbar);
+        strongs_check = gtk_check_button_new_with_label(
+            _("Show Strong's numbers"));
+        {
+            GSettings *settings = gsword_window_get_settings(window);
+
+            gtk_check_button_set_active(
+                GTK_CHECK_BUTTON(strongs_check),
+                settings != NULL
+                ? g_settings_get_boolean(settings, "reader-show-strongs")
+                : TRUE);
+        }
+        g_signal_connect(strongs_check, "toggled",
+                         G_CALLBACK(on_show_strongs_toggled), toolbar);
+        headings_check = gtk_check_button_new_with_label(
+            _("Show section headings"));
+        {
+            GSettings *settings = gsword_window_get_settings(window);
+
+            gtk_check_button_set_active(
+                GTK_CHECK_BUTTON(headings_check),
+                settings != NULL
+                ? g_settings_get_boolean(settings, "reader-show-headings")
+                : TRUE);
+        }
+        g_signal_connect(headings_check, "toggled",
+                         G_CALLBACK(on_show_headings_toggled), toolbar);
 
         make_typography_row(GTK_GRID(grid), 0, _("Font size"), font_spin);
         make_typography_row(GTK_GRID(grid), 1, _("Paragraph spacing"),
                             spacing_spin);
         make_typography_row(GTK_GRID(grid), 2, _("Reading width"), width_spin);
+        gtk_grid_attach(GTK_GRID(grid), strongs_check, 0, 3, 2, 1);
+        gtk_grid_attach(GTK_GRID(grid), headings_check, 0, 4, 2, 1);
         gtk_box_append(GTK_BOX(box), title);
         gtk_box_append(GTK_BOX(box), grid);
         gtk_popover_set_child(GTK_POPOVER(popover), box);

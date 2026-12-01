@@ -152,20 +152,6 @@ gsword_personal_page_widget(GswordPersonalPage *page)
     return gsword_page_get_widget(GSWORD_PAGE(page));
 }
 
-GtkWidget *
-gsword_personal_page_switcher(GswordPersonalPage *page)
-{
-    g_return_val_if_fail(GSWORD_IS_PERSONAL_PAGE(page), NULL);
-    return page->switcher;
-}
-
-GtkWidget *
-gsword_personal_page_switcher_bar(GswordPersonalPage *page)
-{
-    g_return_val_if_fail(GSWORD_IS_PERSONAL_PAGE(page), NULL);
-    return page->switcher_bar;
-}
-
 void
 gsword_personal_page_show_section(GswordPersonalPage *page,
                                   GswordPersonalSection section)

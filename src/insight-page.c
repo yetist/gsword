@@ -5,7 +5,9 @@
  */
 
 #include "insight-page.h"
+#include "gsword-ui.h"
 #include "insight-store.h"
+#include "format-utils.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -60,18 +62,6 @@ set_view_text(GtkTextView *view, const gchar *text)
                              text != NULL ? text : "", -1);
 }
 
-static gchar *
-format_date(gint64 timestamp)
-{
-    GDateTime *date = g_date_time_new_from_unix_local(timestamp);
-    gchar *text;
-
-    if (date == NULL)
-        return g_strdup("");
-    text = g_date_time_format(date, "%Y-%m-%d");
-    g_date_time_unref(date);
-    return text;
-}
 
 static gchar *
 join_tags(GPtrArray *tags)
@@ -186,10 +176,7 @@ rebuild_verse_list(GswordInsightPage *page)
         GtkWidget *remove = gtk_button_new_from_icon_name(
             "list-remove-symbolic");
 
-        gtk_widget_set_margin_top(box, 4);
-        gtk_widget_set_margin_bottom(box, 4);
-        gtk_widget_set_margin_start(box, 6);
-        gtk_widget_set_margin_end(box, 6);
+        gsword_ui_set_margins(box, 4, 4, 6, 6);
         gtk_widget_add_css_class(open, "flat");
         gtk_widget_set_halign(open, GTK_ALIGN_START);
         gtk_widget_set_hexpand(open, TRUE);
@@ -311,7 +298,7 @@ refresh_list(GswordInsightPage *page)
                                 : (insight->body != NULL ? insight->body : "");
         gchar *title_copy = g_strdup(title_text);
         gchar *newline = strchr(title_copy, '\n');
-        gchar *date = format_date(insight->updated > 0
+        gchar *date = gsword_format_date(insight->updated > 0
                                   ? insight->updated : insight->created);
         GString *meta = g_string_new(date);
 
@@ -327,10 +314,7 @@ refresh_list(GswordInsightPage *page)
             GtkWidget *title = gtk_label_new(title_copy);
             GtkWidget *meta_label = gtk_label_new(meta->str);
 
-            gtk_widget_set_margin_top(box, 6);
-            gtk_widget_set_margin_bottom(box, 6);
-            gtk_widget_set_margin_start(box, 8);
-            gtk_widget_set_margin_end(box, 8);
+            gsword_ui_set_margins(box, 6, 6, 8, 8);
             gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
             gtk_label_set_ellipsize(GTK_LABEL(title), PANGO_ELLIPSIZE_END);
             gtk_label_set_xalign(GTK_LABEL(meta_label), 0.0f);
@@ -444,7 +428,7 @@ load_insight(GswordInsightPage *page, gint64 id)
                               tags_text != NULL ? tags_text : "");
         g_free(tags_text);
         copy_verses(page, insight->verses);
-        date = format_date(insight->updated > 0
+        date = gsword_format_date(insight->updated > 0
                            ? insight->updated : insight->created);
         {
             gchar *text = g_strdup_printf(_("Updated %s"), date);
@@ -615,10 +599,7 @@ build_editor(GswordInsightPage *page)
     GtkWidget *save = gtk_button_new_with_label(_("Save"));
     GtkWidget *delete = gtk_button_new_with_label(_("Delete"));
 
-    gtk_widget_set_margin_top(box, 12);
-    gtk_widget_set_margin_bottom(box, 12);
-    gtk_widget_set_margin_start(box, 12);
-    gtk_widget_set_margin_end(box, 12);
+    gsword_ui_set_margins(box, 12, 12, 12, 12);
     page->title = GTK_ENTRY(gtk_entry_new());
     gtk_entry_set_placeholder_text(page->title, _("Insight title"));
     gtk_widget_set_hexpand(GTK_WIDGET(page->title), TRUE);
@@ -727,10 +708,7 @@ gsword_insight_page_new(GswordWindow *window)
     page->verses = g_ptr_array_new_with_free_func(
         (GDestroyNotify)gsword_insight_verse_free);
 
-    gtk_widget_set_margin_top(left, 10);
-    gtk_widget_set_margin_bottom(left, 10);
-    gtk_widget_set_margin_start(left, 10);
-    gtk_widget_set_margin_end(left, 10);
+    gsword_ui_set_margins(left, 10, 10, 10, 10);
     gtk_label_set_xalign(GTK_LABEL(left_title), 0.0f);
     gtk_widget_set_hexpand(left_title, TRUE);
     gtk_widget_add_css_class(left_title, "title-2");

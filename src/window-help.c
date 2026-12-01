@@ -37,7 +37,7 @@ gsword_window_show_shortcuts(GswordWindow *window)
     gtk_grid_set_column_spacing(GTK_GRID(grid), 18);
     gtk_widget_set_margin_start(grid, 4);
     gtk_widget_set_margin_end(grid, 4);
-    add_shortcut_row(GTK_GRID(grid), 0, "Ctrl+F", _("Search"));
+    add_shortcut_row(GTK_GRID(grid), 0, "Ctrl+Shift+F", _("Search"));
     add_shortcut_row(GTK_GRID(grid), 1, "Ctrl+L", _("Focus reference"));
     add_shortcut_row(GTK_GRID(grid), 2, "Ctrl+Shift+I", _("Module library"));
     add_shortcut_row(GTK_GRID(grid), 3, "Ctrl+,", _("Preferences"));
@@ -49,6 +49,8 @@ gsword_window_show_shortcuts(GswordWindow *window)
     add_shortcut_row(GTK_GRID(grid), 9, "Ctrl+PageUp", _("Previous page"));
     add_shortcut_row(GTK_GRID(grid), 10, "Ctrl+PageDown", _("Next page"));
     add_shortcut_row(GTK_GRID(grid), 11, "F9", _("Toggle sidebar"));
+    add_shortcut_row(GTK_GRID(grid), 12, "Ctrl+F", _("Find in chapter"));
+    add_shortcut_row(GTK_GRID(grid), 13, "Shift+F10", _("Verse menu"));
     adw_alert_dialog_set_extra_child(ADW_ALERT_DIALOG(dialog), grid);
     adw_alert_dialog_add_responses(ADW_ALERT_DIALOG(dialog),
                                    "close", _("Close"), NULL);

@@ -66,6 +66,7 @@ struct _GswordLibraryPage {
     GtkLabel *license_label;
     GtkExpander *about_expander;
     GtkLabel *about_label;
+    GtkWidget *details_scroll;
     GtkProgressBar *install_progress;
     GtkLabel *install_status;
     GtkListBox *install_queue_list;

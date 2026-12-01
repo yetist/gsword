@@ -313,7 +313,7 @@ gsword_window_install_actions(GswordWindow *self)
         (const gchar * const[]) { "<Control>l", NULL });
     gtk_application_set_accels_for_action(
         gtk_window_get_application(GTK_WINDOW(self)), "win.search",
-        (const gchar * const[]) { "<Control>f", NULL });
+        (const gchar * const[]) { "<Control><Shift>f", NULL });
     gtk_application_set_accels_for_action(
         gtk_window_get_application(GTK_WINDOW(self)), "win.library",
         (const gchar * const[]) { "<Control><Shift>i", NULL });

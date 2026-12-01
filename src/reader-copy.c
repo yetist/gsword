@@ -1,39 +1,14 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* SPDX-FileCopyrightText: Copyright (c) 2026 Xiaotian Wu <yetist@gmail.com> */
 /*
- * reader-copy.c: reader verse and chapter copying
+ * reader-copy.c: reader verse and chapter copying for the HTML reader
  */
 
 #include "reader-page-private.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
-
-static gchar *
-copy_verse_text(GswordReaderPage *page, gint verse)
-{
-    GtkTextBuffer *buffer = gtk_text_view_get_buffer(page->view);
-    gint line_count = gtk_text_buffer_get_line_count(buffer);
-    gint line;
-
-    for (line = 1; line < line_count; line++) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gchar *text;
-        gint found;
-
-        gtk_text_buffer_get_iter_at_line(buffer, &start, line);
-        end = start;
-        if (!gtk_text_iter_forward_line(&end))
-            gtk_text_buffer_get_end_iter(buffer, &end);
-        text = gtk_text_buffer_get_text(buffer, &start, &end, TRUE);
-        found = gsword_window_verse_number_from_line(text);
-        if (found == verse)
-            return text;
-        g_free(text);
-    }
-    return NULL;
-}
+#include <string.h>
 
 static void
 copy_text_to_clipboard(GswordReaderPage *page, const gchar *text)
@@ -46,68 +21,109 @@ copy_text_to_clipboard(GswordReaderPage *page, const gchar *text)
 }
 
 void
-gsword_reader_page_copy(GswordReaderPage *page)
+gsword_reader_page_copy_verse(GswordReaderPage *page)
 {
-    GtkTextBuffer *buffer;
-    GtkTextIter start;
-    GtkTextIter end;
-    gchar *text = NULL;
+    GswordWindow *window;
+    GswModule *module;
+    GError *error = NULL;
+    gchar *text;
+    gchar *display;
 
     if (page == NULL)
         return;
-    buffer = gtk_text_view_get_buffer(page->view);
-    if (gtk_text_buffer_get_selection_bounds(buffer, &start, &end)) {
-        text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
-    } else if (page->range_active && page->range_start > 0 &&
-               page->range_end > 0) {
-        gint first = MIN(page->range_start, page->range_end);
-        gint last = MAX(page->range_start, page->range_end);
-        gint line_count = gtk_text_buffer_get_line_count(buffer);
-        GString *selected = g_string_new(NULL);
-        gint line;
-
-        for (line = 1; line < line_count; line++) {
-            GtkTextIter line_start;
-            GtkTextIter line_end;
-            gchar *line_text;
-            gint verse;
-
-            gtk_text_buffer_get_iter_at_line(buffer, &line_start, line);
-            line_end = line_start;
-            if (!gtk_text_iter_forward_line(&line_end))
-                gtk_text_buffer_get_end_iter(buffer, &line_end);
-            line_text = gtk_text_buffer_get_text(buffer, &line_start,
-                                                 &line_end, TRUE);
-            verse = gsword_window_verse_number_from_line(line_text);
-            if (verse >= first && verse <= last)
-                g_string_append(selected, line_text);
-            g_free(line_text);
-        }
-        text = g_string_free(selected, FALSE);
-    } else if (page->active_verse > 0) {
-        text = copy_verse_text(page, page->active_verse);
+    window = READER_WINDOW(page);
+    module = gsword_window_get_module(window);
+    if (module == NULL)
+        return;
+    text = gsw_module_get_text(module, &error);
+    if (text == NULL || *text == '\0') {
+        g_clear_error(&error);
+        g_free(text);
+        return;
     }
-    if (text == NULL) {
-        gtk_text_buffer_get_bounds(buffer, &start, &end);
-        text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
+    display = gsword_window_current_display_key(window);
+    {
+        gchar *copied = g_strdup_printf("%s\n\n%s",
+                                        display != NULL ? display : "",
+                                        text);
+
+        copy_text_to_clipboard(page, copied);
+        g_free(copied);
     }
-    copy_text_to_clipboard(page, text);
+    g_free(display);
     g_free(text);
+    g_clear_error(&error);
+}
+
+void
+gsword_reader_page_copy_result(GswordReaderPage *page, const gchar *text)
+{
+    if (page == NULL || text == NULL || *text == '\0')
+        return;
+    if (strlen(text) > 200000)
+        return;
+    copy_text_to_clipboard(page, text);
+}
+
+void
+gsword_reader_page_copy_range(GswordReaderPage *page)
+{
+    gint first;
+    gint last;
+    gchar *script;
+
+    if (page == NULL || page->html_view == NULL)
+        return;
+    if (!page->range_active || page->range_start < 1 || page->range_end < 1)
+        return;
+    first = MIN(page->range_start, page->range_end);
+    last = MAX(page->range_start, page->range_end);
+    if (first == last) {
+        gsword_reader_page_copy_verse(page);
+        return;
+    }
+    script = g_strdup_printf(
+        "(function(){"
+        "var parts=[];"
+        "for(var v=%d;v<=%d;v++){"
+        "var el=document.getElementById('v'+v);"
+        "if(!el)continue;"
+        "var clone=el.cloneNode(true);"
+        "clone.querySelectorAll('.gsw-strongs,.gsword-commentary-marker,"
+        ".gsword-verse-number').forEach(function(n){n.remove();});"
+        "var text=(clone.innerText||clone.textContent||'')"
+        ".replace(/\\s+/g,' ').trim();"
+        "if(text)parts.push(v+'. '+text);"
+        "}"
+        "if(!parts.length)return;"
+        "var title=document.querySelector('.gsword-chapter-title');"
+        "var header=title?(title.innerText||title.textContent||'').trim():'';"
+        "var body=parts.join('\\n');"
+        "window.webkit.messageHandlers.gsword.postMessage("
+        "'copy-result:'+(header?header+'\\n\\n':'')+body);"
+        "})()", first, last);
+    gsword_content_view_evaluate_javascript(page->html_view, script);
+    g_free(script);
+}
+
+void
+gsword_reader_page_copy(GswordReaderPage *page)
+{
+    if (page == NULL || page->html_view == NULL)
+        return;
+    gsword_content_view_copy_selection(page->html_view);
+    gsword_window_toast(READER_WINDOW(page), _("Copied to clipboard"));
 }
 
 void
 gsword_reader_page_copy_chapter(GswordReaderPage *page)
 {
-    GtkTextBuffer *buffer;
-    GtkTextIter start;
-    GtkTextIter end;
     gchar *text;
 
-    if (page == NULL)
+    if (page == NULL || page->html_view == NULL)
         return;
-    buffer = gtk_text_view_get_buffer(page->view);
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
-    copy_text_to_clipboard(page, text);
+    text = gsword_content_view_dup_text(page->html_view);
+    if (text != NULL && *text != '\0')
+        copy_text_to_clipboard(page, text);
     g_free(text);
 }

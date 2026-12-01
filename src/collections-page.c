@@ -5,6 +5,7 @@
  */
 
 #include "collections-page.h"
+#include "gsword-ui.h"
 #include "bookmark-page.h"
 #include "notes-store.h"
 #include "verse-preview.h"
@@ -280,10 +281,7 @@ collection_view_load(GswordCollectionItemView *view)
         GtkWidget *remove = gtk_button_new_from_icon_name(
             view->favorites ? "starred-symbolic" : "list-remove-symbolic");
 
-        gtk_widget_set_margin_top(box, 5);
-        gtk_widget_set_margin_bottom(box, 5);
-        gtk_widget_set_margin_start(box, 8);
-        gtk_widget_set_margin_end(box, 8);
+        gsword_ui_set_margins(box, 5, 5, 8, 8);
         gtk_widget_set_hexpand(labels, TRUE);
         gtk_label_set_xalign(GTK_LABEL(verse), 0.0f);
         gtk_label_set_ellipsize(GTK_LABEL(verse), PANGO_ELLIPSIZE_END);
@@ -441,10 +439,7 @@ collection_view_new(GswordCollectionsPage *page, gboolean favorites)
 
     view->page = page;
     view->favorites = favorites;
-    gtk_widget_set_margin_top(box, 10);
-    gtk_widget_set_margin_bottom(box, 10);
-    gtk_widget_set_margin_start(box, 10);
-    gtk_widget_set_margin_end(box, 10);
+    gsword_ui_set_margins(box, 10, 10, 10, 10);
 
     view->title_label = GTK_LABEL(gtk_label_new(
         favorites ? _("Favorites") : _("No verse list selected")));
@@ -832,10 +827,7 @@ build_lists_tab(GswordCollectionsPage *page)
         "document-edit-symbolic");
     GtkWidget *delete = gtk_button_new_from_icon_name("edit-delete-symbolic");
 
-    gtk_widget_set_margin_top(left, 10);
-    gtk_widget_set_margin_bottom(left, 10);
-    gtk_widget_set_margin_start(left, 10);
-    gtk_widget_set_margin_end(left, 10);
+    gsword_ui_set_margins(left, 10, 10, 10, 10);
     gtk_label_set_xalign(GTK_LABEL(lists_label), 0.0f);
     gtk_widget_set_hexpand(lists_label, TRUE);
     gtk_widget_add_css_class(lists_label, "title-2");

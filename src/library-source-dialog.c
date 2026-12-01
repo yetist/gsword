@@ -5,6 +5,7 @@
  */
 
 #include "library-page-private.h"
+#include "gsword-ui.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -128,9 +129,7 @@ gsword_library_page_show_sources_dialog(GtkButton *button, gpointer user_data)
     data->page = priv;
     data->dialog = dialog;
 
-    add_label = gtk_label_new(_("Configured sources"));
-    gtk_label_set_xalign(GTK_LABEL(add_label), 0.0f);
-    gtk_widget_add_css_class(add_label, "heading");
+    add_label = gsword_ui_heading_label(_("Configured sources"));
     gtk_box_append(GTK_BOX(box), add_label);
     sources = gsw_install_manager_get_sources(installer);
     if (sources->len == 0) {
@@ -173,9 +172,7 @@ gsword_library_page_show_sources_dialog(GtkButton *button, gpointer user_data)
     g_ptr_array_unref(sources);
     gtk_box_append(GTK_BOX(box), sources_box);
 
-    add_label = gtk_label_new(_("Add source"));
-    gtk_label_set_xalign(GTK_LABEL(add_label), 0.0f);
-    gtk_widget_add_css_class(add_label, "heading");
+    add_label = gsword_ui_heading_label(_("Add source"));
     gtk_box_append(GTK_BOX(box), add_label);
     caption_entry = gtk_entry_new();
     gtk_entry_set_placeholder_text(GTK_ENTRY(caption_entry),

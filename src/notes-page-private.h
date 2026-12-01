@@ -9,6 +9,7 @@
 
 #include "notes-page.h"
 #include "insight-page.h"
+#include "gsword-content-view.h"
 
 G_BEGIN_DECLS
 
@@ -28,6 +29,14 @@ struct _GswordNotesPage {
     GtkLabel *context_title;
     GtkTextView *context_text;
     GtkTextView *text;
+    GtkWidget *editor_source;
+    GtkPaned *editor_paned;
+    GswordContentView *preview_view;
+    GtkWidget *preview_widget;
+    GtkDropDown *preview_mode;
+    GtkWidget *format_bar;
+    GtkWidget *markdown_hint;
+    guint preview_source;
     GtkEntry *tags_entry;
     GtkMenuButton *tag_add_button;
     GtkBox *tag_menu_box;

@@ -1111,12 +1111,6 @@ gsword_workspace_pane_set_follow_mode(GswordWorkspacePane *pane, gint mode)
     }
 }
 
-GtkScrolledWindow *
-gsword_workspace_pane_get_scroll(GswordWorkspacePane *pane)
-{
-    return pane != NULL ? pane->scroll : NULL;
-}
-
 void
 gsword_workspace_pane_free(GswordWorkspacePane *pane)
 {

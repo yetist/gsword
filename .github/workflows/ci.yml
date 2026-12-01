@@ -37,6 +37,7 @@ jobs:
             gettext \
             libadwaita-1-dev \
             libbz2-dev \
+            libcmark-dev \
             libcurl4-openssl-dev \
             libglib2.0-dev \
             libgtk-4-dev \
@@ -89,12 +90,14 @@ jobs:
             gettext \
             libadwaita-1-dev \
             libbz2-dev \
+            libcmark-dev \
             libcurl4-openssl-dev \
             libglib2.0-dev \
             libgtk-4-dev \
             libgtksourceview-5-dev \
             liblzma-dev \
             libsqlite3-dev \
+            libwebkitgtk-6.0-dev \
             libxml2-dev \
             meson \
             ninja-build \

@@ -5,6 +5,7 @@
  */
 
 #include "notes-page-private.h"
+#include "gsword-ui.h"
 
 #include <glib/gi18n.h>
 
@@ -23,10 +24,7 @@ gsword_notes_make_placeholder(const gchar *text)
 
     gtk_label_set_wrap(GTK_LABEL(label), TRUE);
     gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
-    gtk_widget_set_margin_top(label, 12);
-    gtk_widget_set_margin_bottom(label, 12);
-    gtk_widget_set_margin_start(label, 8);
-    gtk_widget_set_margin_end(label, 8);
+    gsword_ui_set_margins(label, 12, 12, 8, 8);
     gtk_widget_add_css_class(label, "dim-label");
     gtk_widget_add_css_class(label, "caption");
     return label;

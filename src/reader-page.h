@@ -20,7 +20,14 @@ GswordReaderPage *gsword_reader_page_new(GswordWindow *window);
 GtkWidget *gsword_reader_page_widget(GswordReaderPage *page);
 GswordStudyPanel *gsword_reader_page_get_study_panel(GswordReaderPage *page);
 void gsword_reader_page_refresh(GswordReaderPage *page);
+void gsword_reader_page_set_show_strongs(GswordReaderPage *page,
+                                          gboolean show);
+void gsword_reader_page_set_show_headings(GswordReaderPage *page,
+                                          gboolean show);
 void gsword_reader_page_scroll_to_active(GswordReaderPage *page);
+void gsword_reader_page_show_find(GswordReaderPage *page);
+void gsword_reader_page_select_range(GswordReaderPage *page,
+                                      gint anchor, gint verse);
 gboolean gsword_reader_page_set_key_text(GswordReaderPage *page,
                                           const gchar *text);
 void gsword_reader_page_sync_context(GswordReaderPage *page);
@@ -29,6 +36,10 @@ void gsword_reader_page_set_initial_key(GswordReaderPage *page);
 void gsword_reader_page_begin_reference_edit(GswordReaderPage *page);
 void gsword_reader_page_activate_reference(GswordReaderPage *page);
 void gsword_reader_page_copy(GswordReaderPage *page);
+void gsword_reader_page_copy_verse(GswordReaderPage *page);
+void gsword_reader_page_copy_range(GswordReaderPage *page);
+void gsword_reader_page_copy_result(GswordReaderPage *page,
+                                    const gchar *text);
 void gsword_reader_page_copy_chapter(GswordReaderPage *page);
 void gsword_reader_page_set_focus_mode(GswordReaderPage *page,
                                         gboolean focus);
@@ -41,6 +52,7 @@ void gsword_reader_page_set_reading_width(GswordReaderPage *page,
 void gsword_reader_page_toggle_highlight(GswordReaderPage *page);
 gchar *gsword_reader_page_current_reference(GswordReaderPage *page);
 gchar *gsword_reader_page_current_start_reference(GswordReaderPage *page);
+gchar *gsword_reader_page_current_osis_range(GswordReaderPage *page);
 gchar *gsword_reader_page_current_storage_key(GswordReaderPage *page);
 gchar *gsword_reader_page_current_display_key(GswordReaderPage *page);
 

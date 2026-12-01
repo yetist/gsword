@@ -5,10 +5,13 @@
  */
 
 #include "notes-page.h"
+#include "gsword-ui.h"
 #include "app-paths.h"
 #include "insight-page.h"
 #include "window-private.h"
 #include "notes-page-private.h"
+#include "markdown.h"
+#include "gsword-html-document.h"
 
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
@@ -27,6 +30,8 @@ G_DEFINE_TYPE(GswordNotesPage, gsword_notes_page, GSWORD_TYPE_PAGE)
     gsword_page_get_window(GSWORD_PAGE(page))
 
 static gboolean save_note_page(GswordNotesPage *page, gboolean refresh);
+static void schedule_preview(GswordNotesPage *page);
+static void update_preview_mode(GswordNotesPage *page);
 static void update_note_actions(GswordNotesPage *page);
 static void update_tag_actions(GswordNotesPage *page);
 static void on_note_selected(GtkListBox *list, GtkListBoxRow *row,
@@ -379,6 +384,137 @@ mark_note_dirty(GswordNotesPage *page)
     page->autosave_source = g_timeout_add(1000, autosave_note, page);
 }
 
+static const gchar notes_preview_css[] =
+    "body { margin: 0; padding: 12px 16px; max-width: 52rem;"
+    " color: #1d1d1d; background: #ffffff; font-size: 15px;"
+    " line-height: 1.55; }\n"
+    "h1, h2, h3, h4, h5, h6 { line-height: 1.25; margin: 1rem 0 0.45rem; }\n"
+    "p { margin: 0.55rem 0; }\n"
+    "a { color: #1a5fb4; }\n"
+    "pre { background: #f6f8fa; padding: 10px; border-radius: 6px;"
+    " overflow: auto; }\n"
+    "code { font-family: monospace; background: #f6f8fa;"
+    " padding: 0.1em 0.25em; border-radius: 3px; }\n"
+    "pre code { padding: 0; background: transparent; }\n"
+    "blockquote { border-left: 3px solid #d0d7de; margin-left: 0;"
+    " padding-left: 12px; color: #57606a; }\n"
+    "table { border-collapse: collapse; }\n"
+    "th, td { border: 1px solid #d0d7de; padding: 4px 8px; }\n"
+    "img { max-width: 100%; }\n";
+
+static void
+cancel_preview(GswordNotesPage *page)
+{
+    if (page->preview_source != 0) {
+        g_source_remove(page->preview_source);
+        page->preview_source = 0;
+    }
+}
+
+static gboolean
+update_preview_idle(gpointer data)
+{
+    GswordNotesPage *page = data;
+    GtkTextBuffer *buffer;
+    GtkTextIter start;
+    GtkTextIter end;
+    gchar *text;
+    gchar *body;
+    gchar *css;
+    gchar *document;
+
+    page->preview_source = 0;
+    if (page->preview_view == NULL || page->preview_widget == NULL ||
+        !gtk_widget_get_visible(page->preview_widget) ||
+        !gtk_widget_get_mapped(page->preview_widget))
+        return G_SOURCE_REMOVE;
+    buffer = gtk_text_view_get_buffer(page->text);
+    gtk_text_buffer_get_bounds(buffer, &start, &end);
+    text = gtk_text_buffer_get_text(buffer, &start, &end, FALSE);
+    body = gsword_markdown_to_html(text);
+    css = g_strdup_printf("%s\n%s", gsword_html_document_default_css(),
+                          notes_preview_css);
+    document = gsword_html_document_build(NULL, NULL, body,
+                                          "gsword://app/document", NULL, css);
+    gsword_content_view_set_html(page->preview_view, document, NULL);
+    g_free(document);
+    g_free(css);
+    g_free(body);
+    g_free(text);
+    return G_SOURCE_REMOVE;
+}
+
+static void
+schedule_preview(GswordNotesPage *page)
+{
+    if (page->preview_view == NULL || page->preview_widget == NULL ||
+        !gtk_widget_get_visible(page->preview_widget) ||
+        !gtk_widget_get_mapped(page->preview_widget))
+        return;
+    if (page->preview_source != 0)
+        g_source_remove(page->preview_source);
+    page->preview_source = g_timeout_add(150, update_preview_idle, page);
+}
+
+static void
+on_preview_map(GtkWidget *widget, gpointer user_data)
+{
+    (void)widget;
+    schedule_preview(user_data);
+}
+
+static void
+on_preview_link_activated(GswordContentView *view, const gchar *uri,
+                          gpointer user_data)
+{
+    (void)view;
+    gsword_window_handle_link(NOTES_WINDOW(user_data), uri,
+                              GSWORD_LINK_SOURCE_STUDY);
+}
+
+static void
+update_preview_mode(GswordNotesPage *page)
+{
+    gint mode = page->preview_mode != NULL
+              ? gtk_drop_down_get_selected(page->preview_mode) : 0;
+
+    if (mode < 0)
+        mode = 0;
+    if (page->editor_source != NULL)
+        gtk_widget_set_visible(page->editor_source, mode != 2);
+    if (page->preview_widget != NULL)
+        gtk_widget_set_visible(page->preview_widget, mode != 0);
+    if (page->format_bar != NULL)
+        gtk_widget_set_visible(page->format_bar, mode != 2);
+    if (page->markdown_hint != NULL)
+        gtk_widget_set_visible(page->markdown_hint, mode != 2);
+    if (mode == 0) {
+        cancel_preview(page);
+    } else {
+        if (mode == 1 && page->editor_paned != NULL) {
+            gint width = gtk_widget_get_width(GTK_WIDGET(page->editor_paned));
+
+            if (width > 0)
+                gtk_paned_set_position(page->editor_paned, width / 2);
+        }
+        schedule_preview(page);
+    }
+}
+
+static void
+on_preview_mode_changed(GObject *object, GParamSpec *pspec,
+                        gpointer user_data)
+{
+    GswordNotesPage *page = user_data;
+    GSettings *settings = gsword_window_get_settings(NOTES_WINDOW(page));
+    gint mode = gtk_drop_down_get_selected(GTK_DROP_DOWN(object));
+
+    (void)pspec;
+    if (settings != NULL)
+        g_settings_set_int(settings, "notes-preview-mode", CLAMP(mode, 0, 2));
+    update_preview_mode(page);
+}
+
 static void
 load_note(GswordNotesPage *page, const gchar *module, const gchar *key,
           const gchar *display_key)
@@ -413,6 +549,7 @@ load_note(GswordNotesPage *page, const gchar *module, const gchar *key,
                        display_key != NULL ? display_key : "");
     page->loading = FALSE;
     page->dirty = FALSE;
+    schedule_preview(page);
     update_scripture_context(page);
     update_note_actions(page);
     set_save_state(page, note != NULL ? _("Saved") : _("Not saved"));
@@ -494,6 +631,7 @@ on_editor_changed(GtkTextBuffer *buffer, gpointer user_data)
 {
     (void)buffer;
     mark_note_dirty(user_data);
+    schedule_preview(user_data);
 }
 
 static void
@@ -1054,6 +1192,8 @@ gsword_notes_page_dispose(GObject *object)
     GswordNotesPage *page = GSWORD_NOTES_PAGE(object);
 
     cancel_autosave(page);
+    cancel_preview(page);
+    g_clear_object(&page->preview_view);
     g_clear_object(&page->insight_page);
 
     G_OBJECT_CLASS(gsword_notes_page_parent_class)->dispose(object);
@@ -1085,76 +1225,31 @@ gsword_notes_page_init(GswordNotesPage *page)
     (void)page;
 }
 
-GswordNotesPage *
-gsword_notes_page_new(GswordWindow *window)
+static GtkWidget *
+build_notes_sidebar(GswordNotesPage *page)
 {
-    GswordNotesPage *page = g_object_new(gsword_notes_page_get_type(), NULL);
-    GtkWidget *paned;
-    GtkWidget *left;
-    GtkWidget *right;
-    GtkWidget *notes_scroll;
-    GtkWidget *tags_scroll;
+    GtkWidget *left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *notes_scroll = gtk_scrolled_window_new();
+    GtkWidget *tags_scroll = gtk_scrolled_window_new();
     GtkWidget *notes_page;
     GtkWidget *tags_page;
     GtkWidget *stack_switcher;
     GtkWidget *filter_clear;
-    GtkWidget *tags_label;
-    GtkWidget *tags_header;
-    GtkWidget *show_tagged_notes;
-    GtkWidget *rename_tag;
-    GtkWidget *delete_tag;
-    GtkWidget *editor_scroll;
-    GtkWidget *context_scroll;
-    GtkWidget *context_header;
-    GtkWidget *context_open;
-    GtkWidget *markdown_hint;
-    GtkWidget *format_bar;
-    GtkWidget *buttons;
-    GtkWidget *save;
-    GtkWidget *delete;
-    GtkWidget *export;
-    GtkMenuButton *add_to_list;
-    GtkMenuButton *tag_add;
-    GtkWidget *editor_header;
-    GtkWidget *tags_row;
+    GtkWidget *tags_label = gtk_label_new(_("Tags"));
+    GtkWidget *tags_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *show_tagged_notes = gtk_button_new_from_icon_name(
+        "go-next-symbolic");
+    GtkWidget *rename_tag = gtk_button_new_from_icon_name(
+        "document-edit-symbolic");
+    GtkWidget *delete_tag = gtk_button_new_from_icon_name(
+        "edit-delete-symbolic");
 
-    gsword_page_set_window(GSWORD_PAGE(page), window);
-    paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
-    left = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    notes_scroll = gtk_scrolled_window_new();
-    tags_scroll = gtk_scrolled_window_new();
-    tags_label = gtk_label_new(_("Tags"));
-    tags_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    show_tagged_notes = gtk_button_new_from_icon_name("go-next-symbolic");
-    rename_tag = gtk_button_new_from_icon_name("document-edit-symbolic");
     page->rename_tag_button = GTK_BUTTON(rename_tag);
     page->show_tagged_notes_button = GTK_BUTTON(show_tagged_notes);
-    delete_tag = gtk_button_new_from_icon_name("edit-delete-symbolic");
     page->delete_tag_button = GTK_BUTTON(delete_tag);
-    editor_scroll = gtk_scrolled_window_new();
-    buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    save = gtk_button_new_with_label(_("Save"));
-    delete = gtk_button_new_with_label(_("Delete"));
-    export = gtk_button_new_with_label(_("Export"));
-    add_to_list = GTK_MENU_BUTTON(gtk_menu_button_new());
-    gtk_menu_button_set_label(add_to_list, _("Add to list"));
-    tag_add = GTK_MENU_BUTTON(gtk_menu_button_new());
-    gtk_menu_button_set_icon_name(tag_add, "list-add-symbolic");
-    gtk_widget_set_tooltip_text(GTK_WIDGET(tag_add), _("Add tag"));
-    tags_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    page->context_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
-    context_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    context_open = gtk_button_new_with_label(_("Open in reader"));
 
-    gtk_widget_set_margin_top(left, 8);
-    gtk_widget_set_margin_bottom(left, 8);
-    gtk_widget_set_margin_start(left, 10);
-    gtk_widget_set_margin_end(left, 10);
-    gtk_widget_set_margin_top(right, 8);
-    gtk_widget_set_margin_bottom(right, 8);
-    gtk_widget_set_margin_start(right, 10);
-    gtk_widget_set_margin_end(right, 10);
+
+    gsword_ui_set_margins(left, 8, 8, 10, 10);
     gtk_widget_set_size_request(left, 260, -1);
 
     page->search = GTK_ENTRY(gtk_entry_new());
@@ -1252,6 +1347,35 @@ gsword_notes_page_new(GswordWindow *window)
 
     gtk_box_append(GTK_BOX(left), stack_switcher);
     gtk_box_append(GTK_BOX(left), GTK_WIDGET(page->left_stack));
+    return left;
+}
+
+static GtkWidget *
+build_notes_editor(GswordNotesPage *page)
+{
+    GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *editor_scroll = gtk_scrolled_window_new();
+    GtkWidget *context_scroll;
+    GtkWidget *context_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *context_open = gtk_button_new_with_label(_("Open in reader"));
+    GtkWidget *markdown_hint;
+    GtkWidget *format_bar;
+    GtkWidget *buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *save = gtk_button_new_with_label(_("Save"));
+    GtkWidget *delete = gtk_button_new_with_label(_("Delete"));
+    GtkWidget *export = gtk_button_new_with_label(_("Export"));
+    GtkMenuButton *add_to_list = GTK_MENU_BUTTON(gtk_menu_button_new());
+    GtkMenuButton *tag_add = GTK_MENU_BUTTON(gtk_menu_button_new());
+    GtkWidget *editor_header;
+    GtkWidget *tags_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkStringList *preview_modes;
+
+    gtk_menu_button_set_label(add_to_list, _("Add to list"));
+    gtk_menu_button_set_icon_name(tag_add, "list-add-symbolic");
+    gtk_widget_set_tooltip_text(GTK_WIDGET(tag_add), _("Add tag"));
+    page->context_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+
+    gsword_ui_set_margins(right, 8, 8, 10, 10);
 
     page->key_label = GTK_LABEL(gtk_label_new(""));
     gtk_label_set_xalign(page->key_label, 0.0f);
@@ -1264,6 +1388,16 @@ gsword_notes_page_new(GswordWindow *window)
     gtk_widget_add_css_class(GTK_WIDGET(page->save_state), "caption");
     editor_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_box_append(GTK_BOX(editor_header), GTK_WIDGET(page->key_label));
+    preview_modes = gtk_string_list_new(
+        (const gchar * const[]) { _("Markdown source"), _("Split view"),
+                                  _("Preview"), NULL });
+    page->preview_mode = GTK_DROP_DOWN(gtk_drop_down_new(
+        G_LIST_MODEL(preview_modes), NULL));
+    gtk_widget_set_tooltip_text(GTK_WIDGET(page->preview_mode),
+                                _("Markdown view mode"));
+    g_signal_connect(page->preview_mode, "notify::selected",
+                     G_CALLBACK(on_preview_mode_changed), page);
+    gtk_box_append(GTK_BOX(editor_header), GTK_WIDGET(page->preview_mode));
     gtk_box_append(GTK_BOX(editor_header), GTK_WIDGET(page->save_state));
     page->tags_entry = GTK_ENTRY(gtk_entry_new());
     gtk_entry_set_placeholder_text(page->tags_entry,
@@ -1326,11 +1460,13 @@ gsword_notes_page_new(GswordWindow *window)
 
     markdown_hint = gtk_label_new(
         _("Markdown: **bold**, *italic*, # heading, - list, > quote"));
+    page->markdown_hint = markdown_hint;
     gtk_label_set_xalign(GTK_LABEL(markdown_hint), 0.0f);
     gtk_label_set_wrap(GTK_LABEL(markdown_hint), TRUE);
     gtk_widget_add_css_class(markdown_hint, "dim-label");
     gtk_widget_add_css_class(markdown_hint, "caption");
     format_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    page->format_bar = format_bar;
     gsword_notes_editor_add_format_buttons(page, format_bar);
 
 #ifdef HAVE_GTKSOURCEVIEW
@@ -1365,6 +1501,32 @@ gsword_notes_page_new(GswordWindow *window)
     gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(editor_scroll),
                                   GTK_WIDGET(page->text));
     gtk_widget_set_vexpand(editor_scroll, TRUE);
+    page->editor_source = editor_scroll;
+    page->preview_view = gsword_content_view_new();
+    gsword_content_view_set_manager(page->preview_view,
+                                    gsword_window_get_manager(
+                                        NOTES_WINDOW(page)));
+    g_signal_connect(page->preview_view, "link-activated",
+                     G_CALLBACK(on_preview_link_activated), page);
+    page->preview_widget = gsword_content_view_get_widget(
+        page->preview_view);
+    gtk_widget_set_hexpand(page->preview_widget, TRUE);
+    gtk_widget_set_vexpand(page->preview_widget, TRUE);
+    g_signal_connect_object(page->preview_widget, "map",
+                            G_CALLBACK(on_preview_map), page, 0);
+    page->editor_paned = GTK_PANED(gtk_paned_new(GTK_ORIENTATION_HORIZONTAL));
+    gtk_paned_set_start_child(page->editor_paned, editor_scroll);
+    gtk_paned_set_end_child(page->editor_paned, page->preview_widget);
+    gtk_paned_set_position(page->editor_paned, 420);
+    gtk_widget_set_vexpand(GTK_WIDGET(page->editor_paned), TRUE);
+    {
+        GSettings *settings = gsword_window_get_settings(NOTES_WINDOW(page));
+        gint mode = settings != NULL
+                  ? g_settings_get_int(settings, "notes-preview-mode") : 0;
+
+        gtk_drop_down_set_selected(page->preview_mode, CLAMP(mode, 0, 2));
+        update_preview_mode(page);
+    }
 
     page->save_button = GTK_BUTTON(save);
     page->delete_note_button = GTK_BUTTON(delete);
@@ -1386,8 +1548,15 @@ gsword_notes_page_new(GswordWindow *window)
     gtk_box_append(GTK_BOX(right), tags_row);
     gtk_box_append(GTK_BOX(right), markdown_hint);
     gtk_box_append(GTK_BOX(right), format_bar);
-    gtk_box_append(GTK_BOX(right), editor_scroll);
+    gtk_box_append(GTK_BOX(right), GTK_WIDGET(page->editor_paned));
     gtk_box_append(GTK_BOX(right), buttons);
+    return right;
+}
+
+static GtkWidget *
+build_notes_paned(GswordNotesPage *page, GtkWidget *left, GtkWidget *right)
+{
+    GtkWidget *paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
 
     gtk_paned_set_start_child(GTK_PANED(paned), left);
     gtk_paned_set_end_child(GTK_PANED(paned), right);
@@ -1400,6 +1569,22 @@ gsword_notes_page_new(GswordWindow *window)
                          G_CALLBACK(on_notes_key_pressed), page);
         gtk_widget_add_controller(paned, keys);
     }
+    return paned;
+}
+
+GswordNotesPage *
+gsword_notes_page_new(GswordWindow *window)
+{
+    GswordNotesPage *page = g_object_new(gsword_notes_page_get_type(), NULL);
+    GtkWidget *left;
+    GtkWidget *right;
+    GtkWidget *paned;
+
+    gsword_page_set_window(GSWORD_PAGE(page), window);
+    left = build_notes_sidebar(page);
+    right = build_notes_editor(page);
+    paned = build_notes_paned(page, left, right);
+
     page->notebook = GTK_NOTEBOOK(gtk_notebook_new());
     gtk_notebook_append_page(page->notebook, paned,
                              gtk_label_new(_("Notes")));

@@ -5,6 +5,7 @@
  */
 
 #include "reader-page-private.h"
+#include "gsword-ui.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -16,7 +17,11 @@ on_context_copy(GtkButton *button, gpointer user_data)
 
     (void)button;
     gtk_popover_popdown(page->context_menu);
-    gsword_reader_page_copy(page);
+    if (page->range_active && page->range_start > 0 &&
+        page->range_end > 0 && page->range_start != page->range_end)
+        gsword_reader_page_copy_range(page);
+    else
+        gsword_reader_page_copy_verse(page);
 }
 
 static void
@@ -218,6 +223,31 @@ on_context_bookmark(GtkButton *button, gpointer user_data)
 }
 
 void
+gsword_reader_page_show_context_menu(GswordReaderPage *page, gdouble x,
+                                     gdouble y)
+{
+    GdkRectangle rect;
+
+    if (page == NULL || page->context_menu == NULL)
+        return;
+    if (page->context_copy_item != NULL) {
+        gboolean has_range = page->range_active &&
+                             page->range_start > 0 &&
+                             page->range_end > 0 &&
+                             page->range_start != page->range_end;
+
+        gtk_button_set_label(page->context_copy_item,
+                             has_range ? _("Copy range") : _("Copy verse"));
+    }
+    rect.x = (gint)x;
+    rect.y = (gint)y;
+    rect.width = 1;
+    rect.height = 1;
+    gtk_popover_set_pointing_to(page->context_menu, &rect);
+    gtk_popover_popup(page->context_menu);
+}
+
+void
 gsword_reader_page_build_context_menu(GswordReaderPage *page)
 {
     GtkWidget *popover = gtk_popover_new();
@@ -236,10 +266,7 @@ gsword_reader_page_build_context_menu(GswordReaderPage *page)
                               _("Add to verse list"));
     gtk_widget_set_halign(list_item, GTK_ALIGN_FILL);
     gtk_widget_set_hexpand(list_item, TRUE);
-    gtk_widget_set_margin_top(list_box, 6);
-    gtk_widget_set_margin_bottom(list_box, 6);
-    gtk_widget_set_margin_start(list_box, 6);
-    gtk_widget_set_margin_end(list_box, 6);
+    gsword_ui_set_margins(list_box, 6, 6, 6, 6);
     gtk_widget_set_size_request(list_box, 220, -1);
     gtk_popover_set_child(GTK_POPOVER(list_popover), list_box);
     gtk_menu_button_set_popover(GTK_MENU_BUTTON(list_item), list_popover);
@@ -247,14 +274,12 @@ gsword_reader_page_build_context_menu(GswordReaderPage *page)
                      G_CALLBACK(on_context_list_show), page);
     page->context_list_box = GTK_BOX(list_box);
 
+    page->context_copy_item = GTK_BUTTON(copy_item);
     page->context_menu = GTK_POPOVER(popover);
     gtk_popover_set_autohide(page->context_menu, TRUE);
     gtk_popover_set_has_arrow(page->context_menu, TRUE);
     gtk_widget_set_focusable(GTK_WIDGET(popover), FALSE);
-    gtk_widget_set_margin_top(menu, 6);
-    gtk_widget_set_margin_bottom(menu, 6);
-    gtk_widget_set_margin_start(menu, 6);
-    gtk_widget_set_margin_end(menu, 6);
+    gsword_ui_set_margins(menu, 6, 6, 6, 6);
     gtk_widget_add_css_class(copy_item, "flat");
     gtk_widget_add_css_class(note_item, "flat");
     gtk_widget_add_css_class(highlight_item, "flat");

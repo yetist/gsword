@@ -5,6 +5,7 @@
  */
 
 #include "verse-preview.h"
+#include "gsword-ui.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -38,10 +39,7 @@ gsword_verse_preview_new(GswordWindow *window)
     gtk_label_set_lines(preview->text, 3);
     gtk_label_set_ellipsize(preview->text, PANGO_ELLIPSIZE_END);
     gtk_widget_add_css_class(preview->root, "card");
-    gtk_widget_set_margin_top(preview->root, 4);
-    gtk_widget_set_margin_bottom(preview->root, 2);
-    gtk_widget_set_margin_start(preview->root, 10);
-    gtk_widget_set_margin_end(preview->root, 10);
+    gsword_ui_set_margins(preview->root, 4, 2, 10, 10);
     gtk_widget_set_margin_top(GTK_WIDGET(preview->reference), 8);
     gtk_widget_set_margin_start(GTK_WIDGET(preview->reference), 8);
     gtk_widget_set_margin_end(GTK_WIDGET(preview->reference), 8);

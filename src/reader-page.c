@@ -5,8 +5,10 @@
  */
 
 #include "reader-page.h"
+#include "gsword-ui.h"
 #include "reader-toolbar.h"
 #include "reader-page-private.h"
+#include "reader-html.h"
 #include "reference-selection.h"
 #include "study-panel.h"
 #include "window-private.h"
@@ -25,46 +27,110 @@ static void record_current_history(GswordReaderPage *page);
 static void schedule_scroll_to_active(GswordReaderPage *page);
 static gboolean verse_is_visible(GswordReaderPage *page, gint verse);
 
-static void
-set_text(GswordReaderPage *page, const gchar *text)
-{
-    GtkTextBuffer *buffer = gtk_text_view_get_buffer(page->view);
+static const gchar reader_bridge_script[] =
+    "document.addEventListener('click', function(event) {\n"
+    "  if (event.target.closest('a')) return;\n"
+    "  var element = event.target.closest('.gsword-verse');\n"
+    "  if (!element || !element.id || element.id.charAt(0) !== 'v') return;\n"
+    "  var verse = element.id.substring(1);\n"
+    "  var message = (event.shiftKey ? 'range:' : 'verse:') + verse;\n"
+    "  window.webkit.messageHandlers.gsword.postMessage(message);\n"
+    "  event.preventDefault();\n"
+    "}, true);\n"
+    "document.addEventListener('contextmenu', function(event) {\n"
+    "  var element = event.target.closest('.gsword-verse');\n"
+    "  if (!element || !element.id || element.id.charAt(0) !== 'v') return;\n"
+    "  var verse = element.id.substring(1);\n"
+    "  window.webkit.messageHandlers.gsword.postMessage(\n"
+    "    'context:' + verse + ':' + Math.round(event.clientX) + ':' +\n"
+    "    Math.round(event.clientY));\n"
+    "  event.preventDefault();\n"
+    "}, true);\n"
+    "window.gswordOpenContextMenu = function() {\n"
+    "  var element = document.querySelector('.gsword-verse[aria-current=\"true\"]');\n"
+    "  if (!element) element = document.querySelector('.gsword-verse');\n"
+    "  if (!element || !element.id || element.id.charAt(0) !== 'v') return;\n"
+    "  var rect = element.getBoundingClientRect();\n"
+    "  window.webkit.messageHandlers.gsword.postMessage(\n"
+    "    'context:' + element.id.substring(1) + ':' +\n"
+    "    Math.round(rect.left + 12) + ':' +\n"
+    "    Math.round(rect.top + rect.height / 2));\n"
+    "};\n"
+    "document.addEventListener('click', function(event) {\n"
+    "  var marker = event.target.closest('.gsword-crossref-marker, .gsword-crossref-inline');\n"
+    "  if (!marker) return;\n"
+    "  var href = marker.getAttribute('href') || '';\n"
+    "  var slash = href.lastIndexOf('/');\n"
+    "  var verse = parseInt(href.substring(slash + 1), 10);\n"
+    "  if (!verse) return;\n"
+    "  window.webkit.messageHandlers.gsword.postMessage(\n"
+    "    'xref:' + verse + ':' + Math.round(event.clientX) + ':' +\n"
+    "    Math.round(event.clientY));\n"
+    "  event.preventDefault();\n"
+    "}, true);\n"
+    "document.addEventListener('click', function(event) {\n"
+    "  if (event.target.closest('.gsword-crossref-marker, .gsword-crossref-inline')) return;\n"
+    "  window.webkit.messageHandlers.gsword.postMessage('xref-close');\n"
+    "}, true);\n";
 
-    gtk_text_buffer_set_text(buffer, text != NULL ? text : "", -1);
+static void
+apply_reader_typography(GswordReaderPage *page)
+{
+    GSettings *settings;
+    gdouble font_scale = 1.0;
+    gchar *script;
+
+    if (page == NULL || page->html_view == NULL)
+        return;
+    settings = gsword_window_get_settings(READER_WINDOW(page));
+    if (settings != NULL)
+        font_scale = g_settings_get_double(settings, "font-scale");
+    if (font_scale <= 0.0)
+        font_scale = 1.0;
+    font_scale = CLAMP(font_scale, 0.75, 2.5);
+    script = g_strdup_printf(
+        "document.documentElement.style.setProperty("
+        "'--gsword-reading-width','%dpx');"
+        "document.documentElement.style.setProperty("
+        "'--gsword-paragraph-spacing','%dpx');"
+        "document.documentElement.style.setProperty("
+        "'--gsword-font-scale','%.3f');",
+        page->reading_width, page->paragraph_spacing, font_scale);
+    gsword_content_view_evaluate_javascript(page->html_view, script);
+    g_free(script);
 }
 
 static void
-update_reading_margins(GswordReaderPage *page)
+on_reader_font_scale_changed(GSettings *settings, const gchar *key,
+                             gpointer user_data)
 {
-    gint width;
-    gint margin;
-
-    if (page == NULL || page->scrolled == NULL || page->view == NULL)
-        return;
-    width = gtk_widget_get_width(page->scrolled);
-    if (width <= 0)
-        return;
-    margin = MAX(28, (width - page->reading_width) / 2);
-    gtk_text_view_set_left_margin(page->view, margin);
-    gtk_text_view_set_right_margin(page->view, margin);
+    (void)settings;
+    (void)key;
+    apply_reader_typography(user_data);
 }
 
 static gboolean
-update_reading_margins_idle(gpointer user_data)
+reader_show_strongs(GswordWindow *window)
 {
-    GswordReaderPage *page = user_data;
+    GSettings *settings = gsword_window_get_settings(window);
 
-    page->margin_idle = 0;
-    update_reading_margins(page);
-    return G_SOURCE_REMOVE;
+    return settings != NULL
+         ? g_settings_get_boolean(settings, "reader-show-strongs") : TRUE;
+}
+
+static gboolean
+reader_show_headings(GswordWindow *window)
+{
+    GSettings *settings = gsword_window_get_settings(window);
+
+    return settings != NULL
+         ? g_settings_get_boolean(settings, "reader-show-headings") : TRUE;
 }
 
 static void
-schedule_reading_margins(GswordReaderPage *page)
+set_text(GswordReaderPage *page, const gchar *text)
 {
-    if (page->margin_idle != 0)
-        g_source_remove(page->margin_idle);
-    page->margin_idle = g_timeout_add(50, update_reading_margins_idle, page);
+    gsword_content_view_set_text(page->html_view, text);
 }
 
 static void
@@ -122,8 +188,6 @@ on_reader_size_changed(GObject *object, GParamSpec *pspec,
     (void)object;
     (void)pspec;
     update_reference_compact(page);
-    update_reading_margins(page);
-    schedule_reading_margins(page);
 }
 
 static void
@@ -135,25 +199,7 @@ on_reader_mapped(GtkWidget *widget, gpointer user_data)
     if (page->compact_idle_id != 0)
         g_source_remove(page->compact_idle_id);
     page->compact_idle_id = g_idle_add(update_reference_compact_idle, page);
-    update_reading_margins(page);
-    schedule_reading_margins(user_data);
     schedule_scroll_to_active(user_data);
-}
-
-static void
-apply_paragraph_spacing(GswordReaderPage *page)
-{
-    GtkTextBuffer *buffer;
-    GtkTextIter start;
-    GtkTextIter end;
-
-    if (page == NULL || page->spacing_tag == NULL || page->view == NULL)
-        return;
-    buffer = gtk_text_view_get_buffer(page->view);
-    gtk_text_buffer_get_bounds(buffer, &start, &end);
-    gtk_text_buffer_remove_tag(buffer, page->spacing_tag, &start, &end);
-    if (page->paragraph_spacing > 0)
-        gtk_text_buffer_apply_tag(buffer, page->spacing_tag, &start, &end);
 }
 
 gint
@@ -174,12 +220,7 @@ gsword_reader_page_set_paragraph_spacing(GswordReaderPage *page, gint spacing)
     if (settings != NULL)
         g_settings_set_int(settings, "reader-paragraph-spacing",
                            page->paragraph_spacing);
-    if (page->spacing_tag != NULL)
-        g_object_set(page->spacing_tag,
-                     "pixels-above-lines", page->paragraph_spacing / 2,
-                     "pixels-below-lines", page->paragraph_spacing / 2,
-                     NULL);
-    apply_paragraph_spacing(page);
+    apply_reader_typography(page);
 }
 
 gint
@@ -199,7 +240,7 @@ gsword_reader_page_set_reading_width(GswordReaderPage *page, gint width)
     settings = gsword_window_get_settings(READER_WINDOW(page));
     if (settings != NULL)
         g_settings_set_int(settings, "reader-width", page->reading_width);
-    update_reading_margins(page);
+    apply_reader_typography(page);
 }
 
 static void
@@ -265,6 +306,128 @@ record_current_history(GswordReaderPage *page)
     g_free(reference);
 }
 
+static void
+on_html_load_changed(GswordContentView *view, gboolean finished,
+                     gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+
+    (void)view;
+    if (!finished)
+        return;
+    apply_reader_typography(page);
+    apply_active_verse(page);
+    gsword_reader_page_apply_highlights(page);
+    if (page->find_bar != NULL && gtk_widget_get_visible(page->find_bar)) {
+        const gchar *text = gtk_editable_get_text(
+            GTK_EDITABLE(page->find_entry));
+
+        if (text != NULL && *text != '\0')
+            gsword_content_view_find(page->html_view, text, TRUE);
+    }
+    schedule_scroll_to_active(page);
+}
+
+static void
+on_html_script_message(GswordContentView *view, const gchar *message,
+                       gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+    gint verse;
+
+    (void)view;
+    if (g_str_has_prefix(message, "verse:")) {
+        verse = (gint)g_ascii_strtoll(message + 6, NULL, 10);
+        if (verse > 0)
+            select_verse(page, verse);
+    } else if (g_str_has_prefix(message, "range:")) {
+        gint anchor;
+
+        verse = (gint)g_ascii_strtoll(message + 6, NULL, 10);
+        if (verse < 1)
+            return;
+        anchor = page->range_active && page->range_start > 0
+               ? page->range_start
+               : page->active_verse;
+        select_verse_range(page, anchor, verse);
+    } else if (g_str_has_prefix(message, "context:")) {
+        gchar **parts = g_strsplit(message + 8, ":", 3);
+
+        if (parts[0] != NULL && parts[1] != NULL && parts[2] != NULL) {
+            gint x = (gint)g_ascii_strtoll(parts[1], NULL, 10);
+            gint y = (gint)g_ascii_strtoll(parts[2], NULL, 10);
+            gint width;
+            gint height;
+
+            verse = (gint)g_ascii_strtoll(parts[0], NULL, 10);
+            if (verse > 0) {
+                gint first = MIN(page->range_start, page->range_end);
+                gint last = MAX(page->range_start, page->range_end);
+                GtkWidget *widget = gsword_content_view_get_widget(
+                    page->html_view);
+
+                width = widget != NULL ? gtk_widget_get_width(widget) : 0;
+                height = widget != NULL ? gtk_widget_get_height(widget) : 0;
+                if (width <= 0 || height <= 0) {
+                    x = 0;
+                    y = 0;
+                } else {
+                    x = CLAMP(x, 0, width - 1);
+                    y = CLAMP(y, 0, height - 1);
+                }
+                if (!page->range_active || verse < first || verse > last)
+                    select_verse(page, verse);
+                gsword_reader_page_show_context_menu(page, x, y);
+            }
+        }
+        g_strfreev(parts);
+    } else if (g_strcmp0(message, "xref-close") == 0) {
+        if (page->crossref_menu != NULL)
+            gtk_popover_popdown(page->crossref_menu);
+    } else if (g_str_has_prefix(message, "xref:")) {
+        gchar **parts = g_strsplit(message + 5, ":", 3);
+
+        if (parts[0] != NULL && parts[1] != NULL && parts[2] != NULL) {
+            gint x = (gint)g_ascii_strtoll(parts[1], NULL, 10);
+            gint y = (gint)g_ascii_strtoll(parts[2], NULL, 10);
+            gint width;
+            gint height;
+
+            verse = (gint)g_ascii_strtoll(parts[0], NULL, 10);
+            if (verse > 0) {
+                GtkWidget *widget = gsword_content_view_get_widget(
+                    page->html_view);
+
+                width = widget != NULL ? gtk_widget_get_width(widget) : 0;
+                height = widget != NULL ? gtk_widget_get_height(widget) : 0;
+                if (width <= 0 || height <= 0) {
+                    x = 0;
+                    y = 0;
+                } else {
+                    x = CLAMP(x, 0, width - 1);
+                    y = CLAMP(y, 0, height - 1);
+                }
+                select_verse(page, verse);
+                gsword_reader_page_show_crossref_menu(page, x, y);
+            }
+        }
+        g_strfreev(parts);
+    } else if (g_str_has_prefix(message, "copy-result:")) {
+        gsword_reader_page_copy_result(page, message + 12);
+    }
+}
+
+static void
+on_html_link_activated(GswordContentView *view, const gchar *uri,
+                       gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+
+    (void)view;
+    gsword_window_handle_link(READER_WINDOW(page), uri,
+                              GSWORD_LINK_SOURCE_READER);
+}
+
 void
 gsword_reader_page_update_favorite(GswordReaderPage *page)
 {
@@ -300,34 +463,55 @@ gsword_reader_page_refresh(GswordReaderPage *page)
     gtk_widget_set_visible(page->empty_bar, FALSE);
     gsword_reader_toolbar_set_available(page->toolbar, TRUE);
 
-    if (gsw_key_get_kind(gsw_module_get_key(module)) == GSW_KEY_KIND_VERSE) {
+    if (gsw_key_get_kind(gsw_module_get_key(module)) ==
+        GSW_KEY_KIND_VERSE) {
         GswVerseKey *key = (GswVerseKey *)gsw_module_get_key(module);
 
         if (gsw_verse_key_get_book(key) >= 1 &&
             gsw_verse_key_get_chapter(key) >= 1) {
-            text = gsword_window_chapter_text_for_module(module);
+            GswordStudyPanel *study =
+                gsword_reader_page_get_study_panel(page);
+            GswModule *commentary = study != NULL
+                ? gsword_study_panel_get_commentary_module(study) : NULL;
+
+            text = gsword_reader_html_document_with_options(
+                module, commentary, reader_show_strongs(self),
+                reader_show_headings(self));
+            if (text != NULL) {
+                gsword_content_view_set_html(page->html_view, text, NULL);
+                g_free(text);
+            } else {
+                set_text(page, _("Cannot render this chapter."));
+            }
         } else {
-            text = gsw_module_get_text(module, &error);
+            text = gsw_module_get_render_html(module, &error);
+            if (text != NULL) {
+                gsword_content_view_set_module_html(
+                    page->html_view, gsw_module_get_name(module), NULL,
+                    text);
+                g_free(text);
+            } else {
+                gsword_window_show_error(self, _("Cannot read entry"),
+                                         error);
+                return;
+            }
         }
     } else {
-        text = gsw_module_get_text(module, &error);
+        text = gsw_module_get_render_html(module, &error);
+        if (text != NULL) {
+            gsword_content_view_set_module_html(
+                page->html_view, gsw_module_get_name(module), NULL, text);
+            g_free(text);
+        } else {
+            gsword_window_show_error(self, _("Cannot read entry"), error);
+            return;
+        }
     }
-
-    if (text == NULL) {
-        gsword_window_show_error(self, _("Cannot read entry"), error);
-        return;
-    }
-    set_text(page, text);
-    g_free(text);
-    apply_paragraph_spacing(page);
 
     status = g_strdup(gsw_module_get_name(module));
     gsword_window_set_status(self, status);
     g_free(status);
 
-    gsword_reader_page_apply_highlights(page);
-    apply_active_verse(page);
-    schedule_scroll_to_active(page);
     gsword_study_panel_refresh(page->study_panel);
     gsword_window_refresh_search_index(self);
     gsword_reader_page_sync_reference_chooser(page);
@@ -336,6 +520,42 @@ gsword_reader_page_refresh(GswordReaderPage *page)
     gsword_window_sync_workspace_from_reader(self);
     save_last_position(page);
     record_current_history(page);
+}
+
+void
+gsword_reader_page_set_show_strongs(GswordReaderPage *page, gboolean show)
+{
+    gboolean range_active;
+    gint range_start;
+    gint range_end;
+
+    if (page == NULL)
+        return;
+    range_active = page->range_active;
+    range_start = page->range_start;
+    range_end = page->range_end;
+    gsword_reader_page_refresh(page);
+    if (range_active)
+        select_verse_range(page, range_start, range_end);
+    (void)show;
+}
+
+void
+gsword_reader_page_set_show_headings(GswordReaderPage *page, gboolean show)
+{
+    gboolean range_active;
+    gint range_start;
+    gint range_end;
+
+    if (page == NULL)
+        return;
+    range_active = page->range_active;
+    range_start = page->range_start;
+    range_end = page->range_end;
+    gsword_reader_page_refresh(page);
+    if (range_active)
+        select_verse_range(page, range_start, range_end);
+    (void)show;
 }
 
 gboolean
@@ -466,6 +686,48 @@ gsword_reader_page_current_storage_key(GswordReaderPage *page)
 }
 
 gchar *
+gsword_reader_page_current_osis_range(GswordReaderPage *page)
+{
+    GswModule *module;
+    GswKey *key;
+    gchar *osis;
+    const gchar *dot;
+    gint first;
+    gint last;
+
+    if (page == NULL)
+        return NULL;
+    module = gsword_window_get_module(READER_WINDOW(page));
+    if (module == NULL)
+        return NULL;
+    key = gsw_module_get_key(module);
+    if (gsw_key_get_kind(key) != GSW_KEY_KIND_VERSE)
+        return g_strdup(gsw_module_get_key_text(module));
+    osis = gsw_verse_key_get_osis_ref((GswVerseKey *)key);
+    if (osis == NULL || !page->range_active ||
+        page->range_start < 1 || page->range_end < 1)
+        return osis;
+
+    dot = strrchr(osis, '.');
+    if (dot == NULL)
+        return osis;
+    first = MIN(page->range_start, page->range_end);
+    last = MAX(page->range_start, page->range_end);
+    {
+        gchar *prefix = g_strndup(osis, (gsize)(dot - osis + 1));
+        gchar *start = g_strdup_printf("%s%d", prefix, first);
+        gchar *end = g_strdup_printf("%s%d", prefix, last);
+        gchar *result = g_strdup_printf("%s-%s", start, end);
+
+        g_free(end);
+        g_free(start);
+        g_free(prefix);
+        g_free(osis);
+        return result;
+    }
+}
+
+gchar *
 gsword_reader_page_current_display_key(GswordReaderPage *page)
 {
     GswModule *module;
@@ -546,155 +808,66 @@ static void
 apply_active_verse(GswordReaderPage *page)
 {
     GswModule *module = gsword_window_get_module(READER_WINDOW(page));
-    GtkTextBuffer *buffer;
-    GtkTextIter iter;
-    GtkTextIter finish;
     gint active;
-    gint line_count;
-    gint line;
 
-    if (page->view == NULL || page->active_verse_tag == NULL)
+    if (page == NULL)
         return;
-    buffer = gtk_text_view_get_buffer(page->view);
-    gtk_text_buffer_get_bounds(buffer, &iter, &finish);
-    gtk_text_buffer_remove_tag(buffer, page->active_verse_tag, &iter, &finish);
 
-    if (module == NULL ||
-        gsw_key_get_kind(gsw_module_get_key(module)) != GSW_KEY_KIND_VERSE) {
+    if (module != NULL &&
+        gsw_key_get_kind(gsw_module_get_key(module)) == GSW_KEY_KIND_VERSE) {
+        active = gsw_verse_key_get_verse(
+            (GswVerseKey *)gsw_module_get_key(module));
+        if (active < 1)
+            active = 1;
+    } else {
+        active = 1;
+    }
+    page->active_verse = active;
+
+    if (page->html_view != NULL) {
+        gchar *script = g_strdup_printf(
+            "(function(){"
+            "document.querySelectorAll('.gsword-verse').forEach("
+            "function(e){e.classList.remove('gsword-active');"
+            "e.removeAttribute('aria-current');});"
+            "var active=document.getElementById('v%d');"
+            "if(active){active.classList.add('gsword-active');"
+            "active.setAttribute('aria-current','true');}"
+            "})()", active);
+
+        gsword_content_view_evaluate_javascript(page->html_view, script);
+        g_free(script);
         gsword_reader_page_apply_range(page);
         return;
     }
-
-    active = gsw_verse_key_get_verse((GswVerseKey *)gsw_module_get_key(module));
-    if (active < 1)
-        active = 1;
-    page->active_verse = active;
-
-    line_count = gtk_text_buffer_get_line_count(buffer);
-    for (line = 1; line < line_count; line++) {
-        GtkTextIter line_start;
-        GtkTextIter line_end;
-        gchar *text;
-        gint verse;
-
-        gtk_text_buffer_get_iter_at_line(buffer, &line_start, line);
-        line_end = line_start;
-        if (!gtk_text_iter_forward_line(&line_end))
-            gtk_text_buffer_get_end_iter(buffer, &line_end);
-        text = gtk_text_buffer_get_text(buffer, &line_start, &line_end, TRUE);
-        verse = gsword_window_verse_number_from_line(text);
-        g_free(text);
-        if (verse == active) {
-            gtk_text_buffer_apply_tag(buffer, page->active_verse_tag,
-                                      &line_start, &line_end);
-            break;
-        }
-    }
-    gsword_reader_page_apply_range(page);
 }
 
 static void
 scroll_to_active_verse(GswordReaderPage *page)
 {
-    GtkTextBuffer *buffer;
-    gint line_count;
-    gint line;
     gint active;
 
-    if (page == NULL || page->view == NULL)
+    if (page == NULL)
         return;
     active = page->active_verse;
     if (active < 1)
         return;
-    buffer = gtk_text_view_get_buffer(page->view);
-    line_count = gtk_text_buffer_get_line_count(buffer);
-    for (line = 1; line < line_count; line++) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gchar *text;
-        gint verse;
+    if (page->html_view != NULL) {
+        gchar *script = g_strdup_printf(
+            "(function(){var e=document.getElementById('v%d');"
+            "if(e)e.scrollIntoView({block:'center'});})()", active);
 
-        gtk_text_buffer_get_iter_at_line(buffer, &start, line);
-        end = start;
-        if (!gtk_text_iter_forward_line(&end))
-            gtk_text_buffer_get_end_iter(buffer, &end);
-        text = gtk_text_buffer_get_text(buffer, &start, &end, TRUE);
-        verse = gsword_window_verse_number_from_line(text);
-        g_free(text);
-        if (verse == active) {
-            GtkWidget *scrolled = gtk_widget_get_ancestor(
-                GTK_WIDGET(page->view), GTK_TYPE_SCROLLED_WINDOW);
-            GtkAdjustment *adjustment = scrolled != NULL
-                ? gtk_scrolled_window_get_vadjustment(
-                      GTK_SCROLLED_WINDOW(scrolled)) : NULL;
-            gint y = 0;
-            gint height = 0;
-
-            gtk_text_view_get_line_yrange(page->view, &start, &y, &height);
-            if (adjustment != NULL) {
-                gdouble value = gtk_adjustment_get_value(adjustment);
-                gdouble page_size = gtk_adjustment_get_page_size(adjustment);
-
-                /*
-                 * Selecting a reference should not move the reader when the
-                 * selected verse is already fully visible.  Only scroll when
-                 * the verse is outside the current viewport.
-                 */
-                if (y >= value && y + height <= value + page_size)
-                    return;
-
-                gtk_adjustment_set_value(
-                    adjustment, MAX(y - page_size * 0.15, 0.0));
-            } else {
-                gtk_text_view_scroll_to_iter(page->view, &start, 0.1, TRUE,
-                                             0.0, 0.15);
-            }
-            return;
-        }
+        gsword_content_view_evaluate_javascript(page->html_view, script);
+        g_free(script);
+        return;
     }
 }
 
 static gboolean
 verse_is_visible(GswordReaderPage *page, gint verse)
 {
-    GtkTextBuffer *buffer;
-    gint line_count;
-    gint line;
-
-    if (page == NULL || page->view == NULL || verse < 1)
-        return FALSE;
-    buffer = gtk_text_view_get_buffer(page->view);
-    line_count = gtk_text_buffer_get_line_count(buffer);
-    for (line = 1; line < line_count; line++) {
-        GtkTextIter start;
-        GtkTextIter end;
-        gchar *text;
-        gint found;
-
-        gtk_text_buffer_get_iter_at_line(buffer, &start, line);
-        end = start;
-        if (!gtk_text_iter_forward_line(&end))
-            gtk_text_buffer_get_end_iter(buffer, &end);
-        text = gtk_text_buffer_get_text(buffer, &start, &end, TRUE);
-        found = gsword_window_verse_number_from_line(text);
-        g_free(text);
-        if (found == verse) {
-            GtkWidget *scrolled = gtk_widget_get_ancestor(
-                GTK_WIDGET(page->view), GTK_TYPE_SCROLLED_WINDOW);
-            GtkAdjustment *adjustment = scrolled != NULL
-                ? gtk_scrolled_window_get_vadjustment(
-                      GTK_SCROLLED_WINDOW(scrolled)) : NULL;
-            gint y = 0;
-            gint height = 0;
-
-            if (adjustment == NULL)
-                return FALSE;
-            gtk_text_view_get_line_yrange(page->view, &start, &y, &height);
-            return y >= gtk_adjustment_get_value(adjustment) &&
-                   y + height <= gtk_adjustment_get_value(adjustment) +
-                                 gtk_adjustment_get_page_size(adjustment);
-        }
-    }
+    (void)page;
+    (void)verse;
     return FALSE;
 }
 
@@ -764,6 +937,14 @@ select_verse_range(GswordReaderPage *page, gint anchor, gint verse)
     record_current_history(page);
 }
 
+void
+gsword_reader_page_select_range(GswordReaderPage *page, gint anchor, gint verse)
+{
+    if (page == NULL)
+        return;
+    select_verse_range(page, anchor, verse);
+}
+
 static void
 select_verse(GswordReaderPage *page, gint verse)
 {
@@ -796,91 +977,6 @@ select_verse(GswordReaderPage *page, gint verse)
     gsword_window_sync_workspace_from_reader(READER_WINDOW(page));
     save_last_position(page);
     record_current_history(page);
-}
-
-static void
-on_reader_view_destroy(GtkWidget *widget, gpointer user_data)
-{
-    GswordReaderPage *page = user_data;
-
-    (void)widget;
-    if (page->context_menu != NULL &&
-        gtk_widget_get_parent(GTK_WIDGET(page->context_menu)) != NULL)
-        gtk_widget_unparent(GTK_WIDGET(page->context_menu));
-    page->context_menu = NULL;
-}
-
-static void
-on_reader_context_clicked(GtkGestureClick *gesture, gint n_press,
-                          gdouble x, gdouble y, gpointer user_data)
-{
-    GswordReaderPage *page = user_data;
-    GtkTextView *view;
-    GdkRectangle rect = { (gint)x, (gint)y, 1, 1 };
-    gint verse;
-
-    (void)n_press;
-    if (gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture)) !=
-        GDK_BUTTON_SECONDARY)
-        return;
-    gtk_gesture_set_state(GTK_GESTURE(gesture), GTK_EVENT_SEQUENCE_CLAIMED);
-    view = GTK_TEXT_VIEW(gtk_event_controller_get_widget(
-        GTK_EVENT_CONTROLLER(gesture)));
-    if (!gsword_reader_page_verse_at_position(view, x, y, &verse))
-        return;
-    select_verse(page, verse);
-    gtk_popover_set_pointing_to(page->context_menu, &rect);
-    gtk_popover_popup(page->context_menu);
-}
-
-static void
-on_reader_clicked(GtkGestureClick *gesture, gint n_press, gdouble x,
-                  gdouble y, gpointer user_data)
-{
-    GswordReaderPage *page = user_data;
-    GtkTextView *view;
-    GtkTextBuffer *buffer;
-    GtkTextIter iter;
-    GtkTextIter line_start;
-    GtkTextIter line_end;
-    gchar *line;
-    gint verse;
-    gint bx;
-    gint by;
-    GdkModifierType state;
-
-    (void)n_press;
-    if (gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture)) !=
-        GDK_BUTTON_PRIMARY)
-        return;
-    state = gtk_event_controller_get_current_event_state(
-        GTK_EVENT_CONTROLLER(gesture));
-    view = GTK_TEXT_VIEW(gtk_event_controller_get_widget(
-        GTK_EVENT_CONTROLLER(gesture)));
-    gtk_text_view_window_to_buffer_coords(view, GTK_TEXT_WINDOW_WIDGET,
-                                          (gint)x, (gint)y, &bx, &by);
-    gtk_text_view_get_iter_at_location(view, &iter, bx, by);
-    if (gtk_text_iter_get_line(&iter) == 0)
-        return;
-    buffer = gtk_text_view_get_buffer(view);
-    line_start = iter;
-    gtk_text_iter_set_line_offset(&line_start, 0);
-    line_end = line_start;
-    if (!gtk_text_iter_forward_line(&line_end))
-        gtk_text_buffer_get_end_iter(buffer, &line_end);
-    line = gtk_text_buffer_get_text(buffer, &line_start, &line_end, TRUE);
-    verse = gsword_window_verse_number_from_line(line);
-    g_free(line);
-    if (verse <= 0)
-        return;
-    if ((state & GDK_SHIFT_MASK) != 0) {
-        gint anchor = page->range_active && page->range_start > 0
-                    ? page->range_start : page->active_verse;
-
-        select_verse_range(page, anchor, verse);
-    } else {
-        select_verse(page, verse);
-    }
 }
 
 void
@@ -932,15 +1028,11 @@ gsword_reader_page_set_focus_mode(GswordReaderPage *page, gboolean focus)
             gtk_widget_get_visible(page->study_widget);
         gsword_window_set_sidebar_visible(READER_WINDOW(page), FALSE);
         gtk_widget_set_visible(page->study_widget, FALSE);
-        update_reading_margins(page);
-        schedule_reading_margins(page);
-    } else {
+        } else {
         gsword_window_set_sidebar_visible(
             READER_WINDOW(page), page->focus_sidebar_visible);
         gtk_widget_set_visible(page->study_widget, page->focus_study_visible);
-        update_reading_margins(page);
-        schedule_reading_margins(page);
-    }
+        }
     gsword_reader_toolbar_set_focus_mode(page->toolbar, focus);
 }
 
@@ -1093,7 +1185,6 @@ on_study_position_changed(GObject *object, GParamSpec *pspec,
     gint study_width = width - position;
 
     (void)pspec;
-    schedule_reading_margins(page);
     if (page->updating_study_width || settings == NULL ||
         !gtk_widget_get_visible(page->study_widget) ||
         study_width < 200 || study_width > width - 160)
@@ -1110,7 +1201,6 @@ on_paned_width_changed(GObject *object, GParamSpec *pspec,
     gint width = gtk_widget_get_width(GTK_WIDGET(object));
 
     (void)pspec;
-    schedule_reading_margins(page);
     if (page->study_width_ready || page->updating_study_width ||
         !gtk_widget_get_visible(page->study_widget) ||
         width <= page->study_width + 160)
@@ -1141,7 +1231,120 @@ on_study_visible_changed(GObject *object, GParamSpec *pspec,
             page->study_width_ready = TRUE;
         }
     }
-    schedule_reading_margins(page);
+}
+
+static void
+on_find_changed(GtkSearchEntry *entry, gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+    const gchar *text = gtk_editable_get_text(GTK_EDITABLE(entry));
+
+    if (text == NULL || *text == '\0') {
+        gsword_content_view_find_stop(page->html_view);
+        gtk_label_set_text(page->find_status, "");
+        return;
+    }
+    gsword_content_view_find(page->html_view, text, TRUE);
+}
+
+static void
+on_find_result(GswordContentView *view, gboolean found, guint count,
+               gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+    gchar *text;
+
+    (void)view;
+    if (!found) {
+        gtk_label_set_text(page->find_status, _("No matches"));
+        return;
+    }
+    text = g_strdup_printf(_("%u matches"), count);
+    gtk_label_set_text(page->find_status, text);
+    g_free(text);
+}
+
+static void
+on_find_next_clicked(GtkButton *button, gpointer user_data)
+{
+    (void)button;
+    gsword_content_view_find_next(user_data);
+}
+
+static void
+on_find_previous_clicked(GtkButton *button, gpointer user_data)
+{
+    (void)button;
+    gsword_content_view_find_previous(user_data);
+}
+
+static void
+on_find_close_clicked(GtkButton *button, gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+
+    (void)button;
+    gsword_content_view_find_stop(page->html_view);
+    gtk_widget_set_visible(page->find_bar, FALSE);
+    gtk_label_set_text(page->find_status, "");
+}
+
+static gboolean
+on_html_key_pressed(GtkEventControllerKey *controller, guint keyval,
+                    guint keycode, GdkModifierType state, gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+
+    (void)controller;
+    (void)keycode;
+    if (keyval == GDK_KEY_Escape && page->crossref_menu != NULL &&
+        gtk_widget_get_visible(GTK_WIDGET(page->crossref_menu))) {
+        gtk_popover_popdown(page->crossref_menu);
+        return GDK_EVENT_STOP;
+    }
+    if ((keyval == GDK_KEY_F10 && (state & GDK_SHIFT_MASK) != 0) ||
+        keyval == GDK_KEY_Menu) {
+        gsword_content_view_evaluate_javascript(
+            page->html_view,
+            "window.gswordOpenContextMenu&&window.gswordOpenContextMenu();");
+        return GDK_EVENT_STOP;
+    }
+    return GDK_EVENT_PROPAGATE;
+}
+
+static gboolean
+on_find_entry_key(GtkEventControllerKey *controller, guint keyval,
+                  guint keycode, GdkModifierType state, gpointer user_data)
+{
+    GswordReaderPage *page = user_data;
+
+    (void)controller;
+    (void)keycode;
+    if (keyval == GDK_KEY_Escape) {
+        gsword_content_view_find_stop(page->html_view);
+        gtk_widget_set_visible(page->find_bar, FALSE);
+        gtk_label_set_text(page->find_status, "");
+        gtk_widget_grab_focus(gsword_content_view_get_widget(page->html_view));
+        return GDK_EVENT_STOP;
+    }
+    if (keyval == GDK_KEY_Return || keyval == GDK_KEY_KP_Enter) {
+        if ((state & GDK_SHIFT_MASK) != 0)
+            gsword_content_view_find_previous(page->html_view);
+        else
+            gsword_content_view_find_next(page->html_view);
+        return GDK_EVENT_STOP;
+    }
+    return GDK_EVENT_PROPAGATE;
+}
+
+void
+gsword_reader_page_show_find(GswordReaderPage *page)
+{
+    if (page == NULL || page->find_bar == NULL)
+        return;
+    gtk_widget_set_visible(page->find_bar, TRUE);
+    gtk_widget_grab_focus(GTK_WIDGET(page->find_entry));
+    gtk_editable_select_region(GTK_EDITABLE(page->find_entry), 0, -1);
 }
 
 static gboolean
@@ -1152,11 +1355,33 @@ on_reader_key_pressed(GtkEventControllerKey *controller, guint keyval,
 
     (void)controller;
     (void)keycode;
-    if (keyval == GDK_KEY_F11 ||
-        (keyval == GDK_KEY_f &&
-         (state & (GDK_CONTROL_MASK | GDK_SHIFT_MASK)) ==
-         (GDK_CONTROL_MASK | GDK_SHIFT_MASK))) {
+    if (keyval == GDK_KEY_F11) {
         gsword_reader_page_set_focus_mode(page, !page->focus_mode);
+        return GDK_EVENT_STOP;
+    }
+    if (keyval == GDK_KEY_f &&
+        (state & (GDK_CONTROL_MASK | GDK_SHIFT_MASK)) == GDK_CONTROL_MASK) {
+        gsword_reader_page_show_find(page);
+        return GDK_EVENT_STOP;
+    }
+    if (keyval == GDK_KEY_Escape && page->crossref_menu != NULL &&
+        gtk_widget_get_visible(GTK_WIDGET(page->crossref_menu))) {
+        gtk_popover_popdown(page->crossref_menu);
+        return GDK_EVENT_STOP;
+    }
+    if ((keyval == GDK_KEY_F10 && (state & GDK_SHIFT_MASK) != 0) ||
+        keyval == GDK_KEY_Menu) {
+        gsword_content_view_evaluate_javascript(
+            page->html_view,
+            "window.gswordOpenContextMenu&&window.gswordOpenContextMenu();");
+        return GDK_EVENT_STOP;
+    }
+    if (keyval == GDK_KEY_Escape && page->find_bar != NULL &&
+        gtk_widget_get_visible(page->find_bar)) {
+        gsword_content_view_find_stop(page->html_view);
+        gtk_widget_set_visible(page->find_bar, FALSE);
+        gtk_label_set_text(page->find_status, "");
+        gtk_widget_grab_focus(gsword_content_view_get_widget(page->html_view));
         return GDK_EVENT_STOP;
     }
     return GDK_EVENT_PROPAGATE;
@@ -1167,10 +1392,6 @@ gsword_reader_page_dispose(GObject *object)
 {
     GswordReaderPage *page = GSWORD_READER_PAGE(object);
 
-    if (page->margin_idle != 0) {
-        g_source_remove(page->margin_idle);
-        page->margin_idle = 0;
-    }
     if (page->scroll_idle != 0) {
         g_source_remove(page->scroll_idle);
         page->scroll_idle = 0;
@@ -1183,7 +1404,15 @@ gsword_reader_page_dispose(GObject *object)
         g_source_remove(page->compact_idle_id);
         page->compact_idle_id = 0;
     }
+    if (page->crossref_idle != 0) {
+        g_source_remove(page->crossref_idle);
+        page->crossref_idle = 0;
+    }
     gsword_page_dispose_popover(&page->context_menu);
+    gsword_page_dispose_popover(&page->crossref_menu);
+    g_clear_object(&page->crossref_preview_module);
+    g_free(page->crossref_preview_name);
+    g_clear_object(&page->html_view);
     gsword_reader_history_free(page->history);
     page->history = NULL;
     gsword_reference_context_clear(&page->reference_context);
@@ -1213,16 +1442,20 @@ gsword_reader_page_new(GswordWindow *window)
     GtkWidget *empty_label = gtk_label_new(
         _("No Bible text module is installed."));
     GtkWidget *empty_manage = gtk_button_new_with_label(_("Manage modules"));
-    GtkWidget *scrolled = gtk_scrolled_window_new();
+    GtkWidget *find_bar = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *find_entry = gtk_search_entry_new();
+    GtkWidget *find_prev;
+    GtkWidget *find_next;
+    GtkWidget *find_close;
+    GtkWidget *find_status;
+    GtkWidget *view_stack;
     GtkWidget *paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
     GtkWidget *study_widget;
     GSettings *settings;
     gint study_width = 320;
-    GtkGesture *reader_click;
 
     gsword_page_set_window(GSWORD_PAGE(page), window);
     gsword_page_set_widget(GSWORD_PAGE(page), reader_box);
-    page->scrolled = scrolled;
     g_signal_connect_object(reader_box, "notify::width",
                             G_CALLBACK(on_reader_size_changed), page, 0);
     page->reading_width = 760;
@@ -1234,6 +1467,9 @@ gsword_reader_page_new(GswordWindow *window)
             g_settings_get_int(settings, "reader-paragraph-spacing"), 0, 24);
         page->reading_width = CLAMP(
             g_settings_get_int(settings, "reader-width"), 480, 1200);
+        g_signal_connect_object(settings, "changed::font-scale",
+                                G_CALLBACK(on_reader_font_scale_changed),
+                                page, 0);
     }
     page->history = gsword_reader_history_new(
         gsword_window_get_settings(window), 50);
@@ -1244,72 +1480,99 @@ gsword_reader_page_new(GswordWindow *window)
         gsword_reader_toolbar_get_compact_reference_chooser(page->toolbar);
     page->study_panel = gsword_study_panel_new(window);
 
-    page->view = GTK_TEXT_VIEW(gtk_text_view_new());
-    gtk_text_view_set_editable(page->view, FALSE);
-    gtk_text_view_set_cursor_visible(page->view, FALSE);
-    gtk_text_view_set_wrap_mode(page->view, GTK_WRAP_WORD_CHAR);
-    gtk_text_view_set_left_margin(page->view, 28);
-    gtk_text_view_set_right_margin(page->view, 28);
-    gtk_text_view_set_top_margin(page->view, 22);
-    gtk_text_view_set_bottom_margin(page->view, 22);
-    gtk_widget_add_css_class(GTK_WIDGET(page->view), "gsw-reader");
-    page->spacing_tag = gtk_text_buffer_create_tag(
-        gtk_text_view_get_buffer(page->view), "gsword-spacing", NULL);
-    page->highlight_tag = gtk_text_buffer_create_tag(
-        gtk_text_view_get_buffer(page->view), "gsword-highlight",
-        "background", "#fff0a8", NULL);
-    page->range_tag = gtk_text_buffer_create_tag(
-        gtk_text_view_get_buffer(page->view), "gsword-range",
-        "background", "#ede9fe", NULL);
-    gtk_text_tag_set_priority(page->range_tag, 1);
-    page->active_verse_tag = gtk_text_buffer_create_tag(
-        gtk_text_view_get_buffer(page->view), "gsword-active-verse",
-        "background", "#dbeafe", "weight", PANGO_WEIGHT_SEMIBOLD, NULL);
-    g_object_set(page->spacing_tag,
-                 "pixels-above-lines", page->paragraph_spacing / 2,
-                 "pixels-below-lines", page->paragraph_spacing / 2,
-                 NULL);
-    gtk_text_tag_set_priority(page->active_verse_tag, 2);
-    reader_click = gtk_gesture_click_new();
-    g_signal_connect(reader_click, "pressed",
-                     G_CALLBACK(on_reader_clicked), page);
-    gtk_widget_add_controller(GTK_WIDGET(page->view),
-                              GTK_EVENT_CONTROLLER(reader_click));
+    gtk_search_entry_set_placeholder_text(
+        GTK_SEARCH_ENTRY(find_entry), _("Find in chapter"));
+    gtk_widget_set_hexpand(find_entry, TRUE);
+    find_prev = gtk_button_new_from_icon_name("go-up-symbolic");
+    find_next = gtk_button_new_from_icon_name("go-down-symbolic");
+    find_close = gtk_button_new_from_icon_name("window-close-symbolic");
+    gtk_widget_add_css_class(find_prev, "flat");
+    gtk_widget_add_css_class(find_next, "flat");
+    gtk_widget_add_css_class(find_close, "flat");
+    gtk_widget_set_tooltip_text(find_prev, _("Previous match"));
+    gtk_widget_set_tooltip_text(find_next, _("Next match"));
+    gtk_widget_set_tooltip_text(find_close, _("Close find bar"));
+    find_status = gtk_label_new("");
+    gtk_widget_add_css_class(find_status, "dim-label");
+    gtk_box_append(GTK_BOX(find_bar), find_entry);
+    gtk_box_append(GTK_BOX(find_bar), find_status);
+    gtk_box_append(GTK_BOX(find_bar), find_prev);
+    gtk_box_append(GTK_BOX(find_bar), find_next);
+    gtk_box_append(GTK_BOX(find_bar), find_close);
+    gtk_widget_set_margin_start(find_bar, 8);
+    gtk_widget_set_margin_end(find_bar, 8);
+    gtk_widget_set_margin_top(find_bar, 4);
+    gtk_widget_set_margin_bottom(find_bar, 4);
+    gtk_widget_set_visible(find_bar, FALSE);
+    page->find_bar = find_bar;
+    page->find_entry = GTK_SEARCH_ENTRY(find_entry);
+    page->find_status = GTK_LABEL(find_status);
+    g_signal_connect(find_entry, "search-changed",
+                     G_CALLBACK(on_find_changed), page);
     {
-        GtkGesture *context = gtk_gesture_click_new();
+        GtkEventController *key = gtk_event_controller_key_new();
 
-        gsword_reader_page_build_context_menu(page);
-        gtk_widget_set_parent(GTK_WIDGET(page->context_menu),
-                              GTK_WIDGET(page->view));
-        g_signal_connect_object(page->view, "destroy",
-                                G_CALLBACK(on_reader_view_destroy), page, 0);
-        gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(context),
-                                      GDK_BUTTON_SECONDARY);
-        gtk_event_controller_set_propagation_phase(
-            GTK_EVENT_CONTROLLER(context), GTK_PHASE_CAPTURE);
-        g_signal_connect(context, "pressed",
-                         G_CALLBACK(on_reader_context_clicked), page);
-        gtk_widget_add_controller(GTK_WIDGET(page->view),
-                                  GTK_EVENT_CONTROLLER(context));
+        gtk_event_controller_set_propagation_phase(key, GTK_PHASE_CAPTURE);
+        g_signal_connect(key, "key-pressed",
+                         G_CALLBACK(on_find_entry_key), page);
+        gtk_widget_add_controller(find_entry, key);
     }
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled),
-                                  GTK_WIDGET(page->view));
-    g_signal_connect_object(scrolled, "notify::width",
-                            G_CALLBACK(on_reader_size_changed), page, 0);
+    g_signal_connect(find_prev, "clicked",
+                     G_CALLBACK(on_find_previous_clicked), page);
+    g_signal_connect(find_next, "clicked",
+                     G_CALLBACK(on_find_next_clicked), page);
+    g_signal_connect(find_close, "clicked",
+                     G_CALLBACK(on_find_close_clicked), page);
+
     g_signal_connect_object(window, "notify::width",
                             G_CALLBACK(on_reader_size_changed), page, 0);
-    g_signal_connect_object(scrolled, "map",
-                            G_CALLBACK(on_reader_mapped), page, 0);
+    {
+        GtkWidget *html_widget;
+
+        page->html_view = gsword_content_view_new();
+        gsword_content_view_set_manager(page->html_view,
+                                        gsword_window_get_manager(window));
+        gsword_content_view_add_document_script(page->html_view,
+                                                reader_bridge_script);
+        g_signal_connect(page->html_view, "load-changed",
+                         G_CALLBACK(on_html_load_changed), page);
+        g_signal_connect(page->html_view, "script-message",
+                         G_CALLBACK(on_html_script_message), page);
+        g_signal_connect(page->html_view, "link-activated",
+                         G_CALLBACK(on_html_link_activated), page);
+        g_signal_connect(page->html_view, "find-result",
+                         G_CALLBACK(on_find_result), page);
+        html_widget = gsword_content_view_get_widget(page->html_view);
+        gtk_widget_set_hexpand(html_widget, TRUE);
+        gtk_widget_set_vexpand(html_widget, TRUE);
+        {
+            GtkEventController *key = gtk_event_controller_key_new();
+
+            gtk_event_controller_set_propagation_phase(key, GTK_PHASE_CAPTURE);
+            g_signal_connect(key, "key-pressed",
+                             G_CALLBACK(on_html_key_pressed), page);
+            gtk_widget_add_controller(html_widget, key);
+        }
+
+        gsword_reader_page_build_context_menu(page);
+        gtk_widget_set_parent(GTK_WIDGET(page->context_menu), html_widget);
+        gsword_reader_page_build_crossref_menu(page);
+        gtk_widget_set_parent(GTK_WIDGET(page->crossref_menu), html_widget);
+        view_stack = html_widget;
+        g_signal_connect_object(view_stack, "map",
+                                G_CALLBACK(on_reader_mapped), page, 0);
+    }
+    page->view_stack = view_stack;
     study_widget = gsword_study_panel_widget(page->study_panel);
     page->study_widget = study_widget;
     page->paned = GTK_PANED(paned);
     gtk_widget_set_vexpand(paned, TRUE);
     gtk_widget_set_hexpand(paned, TRUE);
-    gtk_widget_set_hexpand(scrolled, TRUE);
-    gtk_widget_set_vexpand(scrolled, TRUE);
+    gtk_widget_set_hexpand(view_stack, TRUE);
+    gtk_widget_set_vexpand(view_stack, TRUE);
     gtk_widget_set_hexpand(study_widget, FALSE);
     gtk_widget_set_size_request(study_widget, 240, -1);
-    gtk_paned_set_start_child(GTK_PANED(paned), scrolled);
+    gtk_paned_set_start_child(GTK_PANED(paned), view_stack);
     gtk_paned_set_end_child(GTK_PANED(paned), study_widget);
     gtk_paned_set_resize_start_child(GTK_PANED(paned), TRUE);
     gtk_paned_set_resize_end_child(GTK_PANED(paned), FALSE);
@@ -1331,10 +1594,7 @@ gsword_reader_page_new(GswordWindow *window)
                             G_CALLBACK(on_study_visible_changed), page, 0);
 
     page->empty_bar = empty_bar;
-    gtk_widget_set_margin_top(empty_bar, 8);
-    gtk_widget_set_margin_bottom(empty_bar, 8);
-    gtk_widget_set_margin_start(empty_bar, 12);
-    gtk_widget_set_margin_end(empty_bar, 12);
+    gsword_ui_set_margins(empty_bar, 8, 8, 12, 12);
     gtk_widget_add_css_class(empty_label, "dim-label");
     gtk_widget_set_hexpand(empty_label, TRUE);
     gtk_label_set_xalign(GTK_LABEL(empty_label), 0.0f);
@@ -1347,6 +1607,7 @@ gsword_reader_page_new(GswordWindow *window)
 
     gtk_box_append(GTK_BOX(reader_box),
                    gsword_reader_toolbar_widget(page->toolbar));
+    gtk_box_append(GTK_BOX(reader_box), find_bar);
     gtk_box_append(GTK_BOX(reader_box), empty_bar);
     gtk_box_append(GTK_BOX(reader_box), paned);
 
@@ -1361,6 +1622,5 @@ gsword_reader_page_new(GswordWindow *window)
                          G_CALLBACK(on_reader_key_pressed), page);
         gtk_widget_add_controller(reader_box, keys);
     }
-    update_reading_margins(page);
     return page;
 }

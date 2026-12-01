@@ -87,6 +87,21 @@
       <summary>Active reading plan</summary>
       <description>Identifier of the reading plan shown in the Plan workspace.</description>
     </key>
+    <key name="reader-show-strongs" type="b">
+      <default>true</default>
+      <summary>Show Strong's numbers in the reader</summary>
+      <description>Whether to render Strong's number links in the HTML reader.</description>
+    </key>
+    <key name="reader-show-headings" type="b">
+      <default>true</default>
+      <summary>Show section headings in the reader</summary>
+      <description>Whether to render module section headings in the HTML reader.</description>
+    </key>
+    <key name="notes-preview-mode" type="i">
+      <default>0</default>
+      <summary>Notes Markdown view mode</summary>
+      <description>0 for source, 1 for split editor/preview, 2 for preview only.</description>
+    </key>
     <key name="reader-paragraph-spacing" type="i">
       <default>0</default>
       <summary>Reading paragraph spacing</summary>
@@ -126,6 +141,46 @@
       <default>''</default>
       <summary>Selected lexicon module</summary>
       <description>Lexicon module shown in the study panel.</description>
+    </key>
+    <key name="study-lexicon-greek" type="s">
+      <default>''</default>
+      <summary>Preferred Greek lexicon module</summary>
+      <description>Lexicon module used for Greek Strong's numbers.</description>
+    </key>
+    <key name="study-lexicon-hebrew" type="s">
+      <default>''</default>
+      <summary>Preferred Hebrew lexicon module</summary>
+      <description>Lexicon module used for Hebrew Strong's numbers.</description>
+    </key>
+    <key name="study-active-tab" type="i">
+      <default>0</default>
+      <summary>Active study panel tab</summary>
+      <description>Last selected tab in the study panel.</description>
+    </key>
+    <key name="study-tabs-merged" type="b">
+      <default>false</default>
+      <summary>Whether study tab indices use the merged layout</summary>
+      <description>Internal migration flag for the merged Strong and lexicon tab layout.</description>
+    </key>
+    <key name="study-tabs-three" type="b">
+      <default>false</default>
+      <summary>Whether study tab indices use the three-tab layout</summary>
+      <description>Internal migration flag for the layout without the cross-reference tab.</description>
+    </key>
+    <key name="study-original-interlinear" type="b">
+      <default>false</default>
+      <summary>Show original-language interlinear</summary>
+      <description>Show word-level Strong's data instead of the original verse text.</description>
+    </key>
+    <key name="study-original-module" type="s">
+      <default>''</default>
+      <summary>Selected original-language module</summary>
+      <description>Bible module used for the original-language study view.</description>
+    </key>
+    <key name="study-lexicon-history" type="as">
+      <default>[]</default>
+      <summary>Recent lexicon lookups</summary>
+      <description>Recallable lexicon entries, encoded as module and key pairs.</description>
     </key>
     <key name="devotion-module" type="s">
       <default>''</default>

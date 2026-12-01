@@ -5,7 +5,9 @@
  */
 
 #include "prayer-page.h"
+#include "gsword-ui.h"
 #include "prayer-store.h"
+#include "format-utils.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -220,10 +222,7 @@ rebuild_verse_list(GswordPrayerPage *page)
         GtkWidget *remove = gtk_button_new_from_icon_name(
             "list-remove-symbolic");
 
-        gtk_widget_set_margin_top(box, 4);
-        gtk_widget_set_margin_bottom(box, 4);
-        gtk_widget_set_margin_start(box, 6);
-        gtk_widget_set_margin_end(box, 6);
+        gsword_ui_set_margins(box, 4, 4, 6, 6);
         gtk_widget_add_css_class(open, "flat");
         gtk_widget_set_halign(open, GTK_ALIGN_START);
         gtk_widget_set_hexpand(open, TRUE);
@@ -308,18 +307,6 @@ on_row_activated(GtkListBox *list, GtkListBoxRow *row, gpointer user_data)
         load_prayer(page, g_ascii_strtoll(id_text, NULL, 10));
 }
 
-static gchar *
-format_date(gint64 timestamp)
-{
-    GDateTime *date = g_date_time_new_from_unix_local(timestamp);
-    gchar *text;
-
-    if (date == NULL)
-        return g_strdup("");
-    text = g_date_time_format(date, "%Y-%m-%d");
-    g_date_time_unref(date);
-    return text;
-}
 
 static void
 on_entry_remove(GtkButton *button, gpointer user_data)
@@ -365,10 +352,7 @@ rebuild_entry_list(GswordPrayerPage *page)
 
         gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
         gtk_widget_add_css_class(label, "dim-label");
-        gtk_widget_set_margin_top(label, 6);
-        gtk_widget_set_margin_bottom(label, 6);
-        gtk_widget_set_margin_start(label, 8);
-        gtk_widget_set_margin_end(label, 8);
+        gsword_ui_set_margins(label, 6, 6, 8, 8);
         gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
         gtk_list_box_row_set_selectable(GTK_LIST_BOX_ROW(row), FALSE);
         gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), FALSE);
@@ -380,15 +364,12 @@ rebuild_entry_list(GswordPrayerPage *page)
         GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
         GtkWidget *labels = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
         GtkWidget *body = gtk_label_new(entry->body);
-        gchar *date = format_date(entry->created);
+        gchar *date = gsword_format_date(entry->created);
         GtkWidget *date_label = gtk_label_new(date);
         GtkWidget *remove = gtk_button_new_from_icon_name(
             "list-remove-symbolic");
 
-        gtk_widget_set_margin_top(box, 4);
-        gtk_widget_set_margin_bottom(box, 4);
-        gtk_widget_set_margin_start(box, 6);
-        gtk_widget_set_margin_end(box, 6);
+        gsword_ui_set_margins(box, 4, 4, 6, 6);
         gtk_label_set_xalign(GTK_LABEL(body), 0.0f);
         gtk_label_set_wrap(GTK_LABEL(body), TRUE);
         gtk_label_set_selectable(GTK_LABEL(body), TRUE);
@@ -473,16 +454,13 @@ refresh_list(GswordPrayerPage *page)
         GtkWidget *row = gtk_list_box_row_new();
         GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
         GtkWidget *title = gtk_label_new(prayer->title);
-        gchar *date = format_date(prayer->updated > 0
+        gchar *date = gsword_format_date(prayer->updated > 0
                                   ? prayer->updated : prayer->created);
         gchar *meta_text = g_strdup_printf("%s · %s",
                                            status_label(prayer->status), date);
         GtkWidget *meta = gtk_label_new(meta_text);
 
-        gtk_widget_set_margin_top(box, 6);
-        gtk_widget_set_margin_bottom(box, 6);
-        gtk_widget_set_margin_start(box, 8);
-        gtk_widget_set_margin_end(box, 8);
+        gsword_ui_set_margins(box, 6, 6, 8, 8);
         gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
         gtk_label_set_ellipsize(GTK_LABEL(title), PANGO_ELLIPSIZE_END);
         gtk_label_set_xalign(GTK_LABEL(meta), 0.0f);
@@ -556,11 +534,11 @@ load_prayer(GswordPrayerPage *page, gint64 id)
         gtk_drop_down_set_selected(page->status,
                                    index_from_status(prayer->status));
         copy_verses(page, prayer->verses);
-        date = format_date(prayer->updated > 0
+        date = gsword_format_date(prayer->updated > 0
                            ? prayer->updated : prayer->created);
         if (prayer->status == GSWORD_PRAYER_STATUS_ANSWERED &&
             prayer->answered_at > 0) {
-            gchar *answered = format_date(prayer->answered_at);
+            gchar *answered = gsword_format_date(prayer->answered_at);
             gchar *text = g_strdup_printf(_("Answered %s · updated %s"),
                                           answered, date);
 
@@ -744,10 +722,7 @@ build_editor(GswordPrayerPage *page)
     GtkWidget *delete = gtk_button_new_with_label(_("Delete"));
     GtkStringList *statuses;
 
-    gtk_widget_set_margin_top(box, 12);
-    gtk_widget_set_margin_bottom(box, 12);
-    gtk_widget_set_margin_start(box, 12);
-    gtk_widget_set_margin_end(box, 12);
+    gsword_ui_set_margins(box, 12, 12, 12, 12);
     page->title = GTK_ENTRY(gtk_entry_new());
     gtk_entry_set_placeholder_text(page->title, _("Prayer title"));
     gtk_widget_set_hexpand(GTK_WIDGET(page->title), TRUE);
@@ -901,10 +876,7 @@ gsword_prayer_page_new(GswordWindow *window)
     page->verses = g_ptr_array_new_with_free_func(
         (GDestroyNotify)gsword_prayer_verse_free);
 
-    gtk_widget_set_margin_top(left, 10);
-    gtk_widget_set_margin_bottom(left, 10);
-    gtk_widget_set_margin_start(left, 10);
-    gtk_widget_set_margin_end(left, 10);
+    gsword_ui_set_margins(left, 10, 10, 10, 10);
     gtk_label_set_xalign(GTK_LABEL(left_title), 0.0f);
     gtk_widget_set_hexpand(left_title, TRUE);
     gtk_widget_add_css_class(left_title, "title-2");

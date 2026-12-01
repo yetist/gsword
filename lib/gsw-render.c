@@ -199,9 +199,18 @@ html_append_strongs(GString *out, const gchar *value)
         return;
     tokens = g_strsplit(value, " ", -1);
     for (i = 0; tokens[i] != NULL; i++) {
-        if (g_str_has_prefix(tokens[i], "strong:"))
-            g_string_append_printf(out, "<span class=\"gsw-strongs\">%s</span>",
-                                   tokens[i] + 7);
+        if (g_str_has_prefix(tokens[i], "strong:")) {
+            const gchar *number = tokens[i] + 7;
+            gchar *escaped = g_markup_escape_text(number, -1);
+            gchar *uri = g_uri_escape_string(number, NULL, FALSE);
+
+            g_string_append_printf(out,
+                                   "<a class=\"gsw-strongs\" "
+                                   "href=\"gsword://strong/%s\">%s</a>",
+                                   uri, escaped);
+            g_free(uri);
+            g_free(escaped);
+        }
     }
     g_strfreev(tokens);
 }
@@ -274,6 +283,7 @@ gsw_render_markup_html(GHashTable *options, const gchar *markup)
     gint skip_depth = 0;
     gchar *word_lemma = NULL;
     gchar *word_morph = NULL;
+    gboolean reference_link = FALSE;
     const gchar *p = markup != NULL ? markup : "";
 
     while (*p != '\0') {
@@ -359,10 +369,42 @@ gsw_render_markup_html(GHashTable *options, const gchar *markup)
                                     ? "</div>"
                                     : "<div class=\"gsw-heading\">");
             } else if (tag_is_reference(name)) {
-                if (xrefs)
-                    g_string_append(out, closing
-                                    ? "</span>"
-                                    : "<span class=\"gsw-crossref\">");
+                if (xrefs) {
+                    if (closing) {
+                        g_string_append(out, reference_link
+                                             ? "</a>"
+                                             : "</span>");
+                        reference_link = FALSE;
+                    } else {
+                        gchar *osis_ref = render_tag_attr(attrs, "osisRef");
+
+                        if (osis_ref == NULL)
+                            osis_ref = render_tag_attr(attrs, "osisref");
+                        if (osis_ref != NULL && *osis_ref != '\0') {
+                            gchar *uri = g_uri_escape_string(osis_ref, NULL,
+                                                             FALSE);
+
+                            g_string_append_printf(
+                                out,
+                                "<a class=\"gsw-crossref\" "
+                                "href=\"gsword://verse/%s\">",
+                                uri);
+                            g_free(uri);
+                            reference_link = TRUE;
+                        } else {
+                            g_string_append(out,
+                                            "<span class=\"gsw-crossref\">");
+                            reference_link = FALSE;
+                        }
+                        g_free(osis_ref);
+                        if (self_closing) {
+                            g_string_append(out, reference_link
+                                                 ? "</a>"
+                                                 : "</span>");
+                            reference_link = FALSE;
+                        }
+                    }
+                }
             } else if (g_strcmp0(name, "w") == 0 ||
                        g_strcmp0(name, "W") == 0) {
                 if (closing) {
@@ -391,11 +433,18 @@ gsw_render_markup_html(GHashTable *options, const gchar *markup)
                 gchar *value = render_tag_attr(attrs, "value");
 
                 if (type != NULL && value != NULL) {
-                    if (strongs && g_ascii_strcasecmp(type, "Strongs") == 0)
-                        g_string_append_printf(out,
-                                               "<span class=\"gsw-strongs\">%s</span>",
-                                               value);
-                    else if (morph && g_ascii_strcasecmp(type, "morph") == 0)
+                    if (strongs && g_ascii_strcasecmp(type, "Strongs") == 0) {
+                        gchar *escaped = g_markup_escape_text(value, -1);
+                        gchar *uri = g_uri_escape_string(value, NULL, FALSE);
+
+                        g_string_append_printf(
+                            out,
+                            "<a class=\"gsw-strongs\" "
+                            "href=\"gsword://strong/%s\">%s</a>",
+                            uri, escaped);
+                        g_free(uri);
+                        g_free(escaped);
+                    } else if (morph && g_ascii_strcasecmp(type, "morph") == 0)
                         g_string_append_printf(out,
                                                "<span class=\"gsw-morph\">%s</span>",
                                                value);

@@ -116,8 +116,7 @@ libsword/
 ├── tools/                locale 导入、校验和 versification 生成工具
 ├── examples/             库示例和 GTK4 原型
 ├── tests/                库测试、引用选择器测试和 demo
-├── docs/                 设计、格式、里程碑和应用文档
-└── sword-1.9.0/          上游 SWORD 源码，仅作参考，不参与构建
+└── docs/                 设计、格式、里程碑和应用文档
 ```
 
 GSword 应用只依赖 `include/gsword/` 的公共接口。
@@ -267,8 +266,8 @@ meson compile -C build-doc docs
 - GLib / GObject / GIO（>= 2.66）
 - libcurl（>= 7.68）
 - zlib
-- 可选：libbz2、liblzma、gobject-introspection、vala/vapigen、gi-docgen
-- GSword 桌面应用：GTK4、libadwaita、SQLite3、可选 GtkSourceView 5
+- 可选：libbz2、liblzma、gobject-introspection、vala/vapigen、gi-docgen、GtkSourceView 5
+- GSword 桌面应用：GTK4、libadwaita、SQLite3、WebKitGTK 6.0、libcmark
 - Meson / Ninja、pkg-config
 
 ## 参与贡献

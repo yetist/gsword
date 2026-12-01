@@ -5,7 +5,9 @@
  */
 
 #include "bookmark-page.h"
+#include "gsword-ui.h"
 #include "bookmark-store.h"
+#include "format-utils.h"
 #include "verse-preview.h"
 #include "window-private.h"
 
@@ -69,18 +71,6 @@ gsword_bookmark_page_init(GswordBookmarkPage *page)
     (void)page;
 }
 
-static gchar *
-format_date(gint64 timestamp)
-{
-    GDateTime *date = g_date_time_new_from_unix_local(timestamp);
-    gchar *text;
-
-    if (date == NULL)
-        return g_strdup("");
-    text = g_date_time_format(date, "%Y-%m-%d");
-    g_date_time_unref(date);
-    return text;
-}
 
 static void
 clear_selected(GswordBookmarkPage *page)
@@ -292,16 +282,13 @@ refresh_list(GswordBookmarkPage *page)
                                   *bookmark->title != '\0'
                                 ? bookmark->title : bookmark->display_key;
         GtkWidget *title = gtk_label_new(title_text);
-        gchar *date = format_date(bookmark->created);
+        gchar *date = gsword_format_date(bookmark->created);
         gchar *meta_text = g_strdup_printf("%s · %s · %s",
                                            bookmark->module,
                                            bookmark->display_key, date);
         GtkWidget *meta = gtk_label_new(meta_text);
 
-        gtk_widget_set_margin_top(box, 5);
-        gtk_widget_set_margin_bottom(box, 5);
-        gtk_widget_set_margin_start(box, 8);
-        gtk_widget_set_margin_end(box, 8);
+        gsword_ui_set_margins(box, 5, 5, 8, 8);
         gtk_widget_set_hexpand(labels, TRUE);
         gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
         gtk_label_set_ellipsize(GTK_LABEL(title), PANGO_ELLIPSIZE_END);
@@ -535,10 +522,7 @@ gsword_bookmark_page_new(GswordWindow *window)
 
     g_return_val_if_fail(GSWORD_IS_WINDOW(window), NULL);
     gsword_page_set_window(GSWORD_PAGE(page), window);
-    gtk_widget_set_margin_top(box, 10);
-    gtk_widget_set_margin_bottom(box, 10);
-    gtk_widget_set_margin_start(box, 10);
-    gtk_widget_set_margin_end(box, 10);
+    gsword_ui_set_margins(box, 10, 10, 10, 10);
     gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
     gtk_widget_set_hexpand(title, TRUE);
     gtk_widget_add_css_class(title, "title-2");

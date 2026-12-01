@@ -39,6 +39,8 @@ glib_dep = dependency('glib-2.0', version: '>=2.66')
 gobject_dep = dependency('gobject-2.0', version: '>=2.66')
 gio_dep = dependency('gio-2.0', version: '>=2.66')
 gtk4_dep = dependency('gtk4', required: false)
+webkit_dep = dependency('webkitgtk-6.0', version: '>=2.40')
+cmark_dep = dependency('libcmark')
 curl_dep = dependency('libcurl', version: '>=7.68')
 zlib_dep = dependency('zlib')
 

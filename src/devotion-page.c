@@ -5,6 +5,8 @@
  */
 
 #include "devotion-page.h"
+#include "gsword-ui.h"
+#include "gsword-content-view.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -15,7 +17,7 @@ struct _GswordDevotionPage {
     GtkDropDown *selector;
     GtkStringList *names;
     GDateTime *date;
-    GtkTextView *view;
+    GswordContentView *view;
     GtkLabel *title;
 };
 
@@ -50,6 +52,30 @@ module_info_is_devotional(GswModuleInfo *info)
 }
 
 static void
+on_link_activated(GswordContentView *view, const gchar *uri,
+                  gpointer user_data)
+{
+    GswordDevotionPage *page = user_data;
+
+    (void)view;
+    gsword_window_handle_link(DEVOTION_WINDOW(page), uri,
+                              GSWORD_LINK_SOURCE_RESOURCE);
+}
+
+static void
+configure_devotion_module(GswModule *module)
+{
+    static const gchar *const names[] = {
+        "Cross-references", "Footnotes", "Headings", "Images", NULL
+    };
+
+    for (guint i = 0; module != NULL && names[i] != NULL; i++) {
+        if (gsw_module_get_option(module, names[i]) != NULL)
+            gsw_module_set_option(module, names[i], "On");
+    }
+}
+
+static void
 load_devotion(GswordDevotionPage *page)
 {
     GswManager *manager = gsword_window_get_manager(DEVOTION_WINDOW(page));
@@ -61,7 +87,7 @@ load_devotion(GswordDevotionPage *page)
     GError *error = NULL;
     GDateTime *now;
     gchar *date_text;
-    gchar *text = NULL;
+    gchar *html = NULL;
     gchar *title;
     const gchar *formats[] = {
         "%m.%d", "%m%d", "%m-%d", "%m/%d", "%B %-d", "%b %-d", "%B %d",
@@ -87,29 +113,30 @@ load_devotion(GswordDevotionPage *page)
         if (module != NULL &&
             gsw_module_set_key_text(module, key, NULL) &&
             gsw_module_has_entry(module)) {
-            text = gsw_module_get_text(module, &error);
-            if (text != NULL && *text == '\0') {
-                g_free(text);
-                text = NULL;
+            configure_devotion_module(module);
+            html = gsw_module_get_render_html(module, &error);
+            if (html != NULL && *html == '\0') {
+                g_free(html);
+                html = NULL;
             }
         }
         g_clear_object(&module);
         g_free(key);
-        if (text != NULL)
+        if (html != NULL)
             break;
     }
     g_date_time_unref(now);
 
-    if (text == NULL) {
-        gsword_window_set_view_text(
+    title = g_strdup_printf(_("Daily Devotion · %s · %s"), name,
+                            date_text != NULL ? date_text : "");
+    if (html == NULL) {
+        gsword_content_view_set_text(
             page->view,
             _("No devotional entry is available for today in this module."));
     } else {
-        gsword_window_set_view_text(page->view, text);
-        g_free(text);
+        gsword_content_view_set_module_html(page->view, name, title, html);
+        g_free(html);
     }
-    title = g_strdup_printf(_("Daily Devotion · %s · %s"), name,
-                            date_text != NULL ? date_text : "");
     gtk_label_set_text(page->title, title);
     g_free(title);
     g_free(date_text);
@@ -138,6 +165,7 @@ gsword_devotion_page_refresh(GswordDevotionPage *page)
     settings = gsword_window_get_settings(DEVOTION_WINDOW(page));
     if (manager == NULL)
         return;
+    gsword_content_view_set_manager(page->view, manager);
     infos = gsw_manager_get_module_infos(manager);
     names = gtk_string_list_new(NULL);
     if (settings != NULL)
@@ -165,7 +193,7 @@ gsword_devotion_page_refresh(GswordDevotionPage *page)
         load_devotion(page);
     } else {
         gtk_label_set_text(page->title, _("Daily Devotion"));
-        gsword_window_set_view_text(
+        gsword_content_view_set_text(
             page->view,
             _("No daily devotional module is installed.\n\n"
               "Install a module such as Daily Light or Morning and Evening "
@@ -216,6 +244,7 @@ gsword_devotion_page_dispose(GObject *object)
     GswordDevotionPage *page = GSWORD_DEVOTION_PAGE(object);
 
     g_clear_object(&page->names);
+    g_clear_object(&page->view);
 
     G_OBJECT_CLASS(gsword_devotion_page_parent_class)->dispose(object);
 }
@@ -254,13 +283,9 @@ gsword_devotion_page_new(GswordWindow *window)
     GtkWidget *next = gtk_button_new_from_icon_name("go-next-symbolic");
     GtkWidget *today = gtk_button_new_with_label(_("Today"));
     GtkWidget *refresh = gtk_button_new_with_label(_("Refresh"));
-    GtkWidget *scroll = gtk_scrolled_window_new();
 
     gsword_page_set_window(GSWORD_PAGE(page), window);
-    gtk_widget_set_margin_top(box, 10);
-    gtk_widget_set_margin_bottom(box, 10);
-    gtk_widget_set_margin_start(box, 12);
-    gtk_widget_set_margin_end(box, 12);
+    gsword_ui_set_margins(box, 10, 10, 12, 12);
 
     page->selector = GTK_DROP_DOWN(gtk_drop_down_new(NULL, NULL));
     gtk_widget_set_hexpand(GTK_WIDGET(page->selector), TRUE);
@@ -278,25 +303,21 @@ gsword_devotion_page_new(GswordWindow *window)
     page->title = GTK_LABEL(gtk_label_new(_("Daily Devotion")));
     gtk_label_set_xalign(page->title, 0.0f);
     gtk_widget_add_css_class(GTK_WIDGET(page->title), "heading");
-    page->view = GTK_TEXT_VIEW(gtk_text_view_new());
-    gtk_text_view_set_editable(page->view, FALSE);
-    gtk_text_view_set_cursor_visible(page->view, FALSE);
-    gtk_text_view_set_wrap_mode(page->view, GTK_WRAP_WORD_CHAR);
-    gtk_text_view_set_left_margin(page->view, 12);
-    gtk_text_view_set_right_margin(page->view, 12);
-    gtk_text_view_set_top_margin(page->view, 12);
-    gtk_text_view_set_bottom_margin(page->view, 12);
+    page->view = gsword_content_view_new();
+    gsword_content_view_set_manager(page->view,
+                                    gsword_window_get_manager(window));
+    g_signal_connect(page->view, "link-activated",
+                     G_CALLBACK(on_link_activated), page);
     gtk_box_append(GTK_BOX(controls), GTK_WIDGET(page->selector));
     gtk_box_append(GTK_BOX(controls), previous);
     gtk_box_append(GTK_BOX(controls), today);
     gtk_box_append(GTK_BOX(controls), next);
     gtk_box_append(GTK_BOX(controls), refresh);
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroll),
-                                  GTK_WIDGET(page->view));
-    gtk_widget_set_vexpand(scroll, TRUE);
+    gtk_widget_set_vexpand(gsword_content_view_get_widget(page->view), TRUE);
     gtk_box_append(GTK_BOX(box), controls);
     gtk_box_append(GTK_BOX(box), GTK_WIDGET(page->title));
-    gtk_box_append(GTK_BOX(box), scroll);
+    gtk_box_append(GTK_BOX(box),
+                   gsword_content_view_get_widget(page->view));
     gsword_page_set_widget(GSWORD_PAGE(page), box);
     gsword_devotion_page_refresh(page);
     return page;

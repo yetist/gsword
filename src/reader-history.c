@@ -190,15 +190,6 @@ gsword_reader_history_get_entry(GswordReaderHistory *history, guint index)
     return g_ptr_array_index(history->entries, index);
 }
 
-const GswordReaderHistoryEntry *
-gsword_reader_history_get_current(GswordReaderHistory *history)
-{
-    if (history == NULL || history->current < 0 ||
-        history->current >= (gint)history->entries->len)
-        return NULL;
-    return g_ptr_array_index(history->entries, history->current);
-}
-
 guint
 gsword_reader_history_get_length(GswordReaderHistory *history)
 {

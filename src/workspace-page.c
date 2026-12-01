@@ -5,6 +5,7 @@
  */
 
 #include "workspace-page.h"
+#include "gsword-ui.h"
 #include "workspace-pane.h"
 #include "window-private.h"
 
@@ -1111,10 +1112,7 @@ gsword_workspace_page_new(GswordWindow *window)
     page->panes = g_ptr_array_new_with_free_func(
         (GDestroyNotify)gsword_workspace_pane_free);
 
-    gtk_widget_set_margin_top(toolbar, 8);
-    gtk_widget_set_margin_bottom(toolbar, 8);
-    gtk_widget_set_margin_start(toolbar, 12);
-    gtk_widget_set_margin_end(toolbar, 12);
+    gsword_ui_set_margins(toolbar, 8, 8, 12, 12);
     g_signal_connect(add, "clicked", G_CALLBACK(on_add_clicked), page);
     g_signal_connect(clear, "clicked", G_CALLBACK(on_clear_clicked), page);
     page->columns = 2;
@@ -1178,10 +1176,7 @@ gsword_workspace_page_new(GswordWindow *window)
     gtk_widget_set_halign(empty_text, GTK_ALIGN_CENTER);
     gtk_widget_set_halign(empty_buttons, GTK_ALIGN_CENTER);
     gtk_widget_set_valign(empty, GTK_ALIGN_CENTER);
-    gtk_widget_set_margin_top(empty, 32);
-    gtk_widget_set_margin_bottom(empty, 32);
-    gtk_widget_set_margin_start(empty, 24);
-    gtk_widget_set_margin_end(empty, 24);
+    gsword_ui_set_margins(empty, 32, 32, 24, 24);
     g_signal_connect(two, "clicked",
                      G_CALLBACK(on_empty_two_clicked), page);
     g_signal_connect(four, "clicked",

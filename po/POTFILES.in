@@ -1,6 +1,7 @@
 src/application.c
 src/window.c
 src/window-services.c
+src/window-links.c
 src/search-page.c
 src/notes-page.c
 src/memory-page.c
@@ -10,6 +11,7 @@ src/study-panel.c
 src/workspace-page.c
 src/workspace-pane.c
 src/reader-page.c
+src/reader-html.c
 src/reader-toolbar.c
 src/preferences-dialog.c
 src/devotion-page.c

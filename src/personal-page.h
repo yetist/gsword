@@ -32,8 +32,6 @@ GswordPersonalPage *gsword_personal_page_new(GswordWindow *window,
                                              GtkWidget *plans_widget,
                                              GtkWidget *collections_widget);
 GtkWidget *gsword_personal_page_widget(GswordPersonalPage *page);
-GtkWidget *gsword_personal_page_switcher(GswordPersonalPage *page);
-GtkWidget *gsword_personal_page_switcher_bar(GswordPersonalPage *page);
 void gsword_personal_page_show_section(GswordPersonalPage *page,
                                        GswordPersonalSection section);
 GswordPersonalSection gsword_personal_page_get_section(

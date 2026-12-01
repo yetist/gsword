@@ -2,6 +2,7 @@
 /* SPDX-FileCopyrightText: Copyright (c) 2026 Xiaotian Wu <yetist@gmail.com> */
 #include <gsword/gsword.h>
 #include "gsw-cipher.h"
+#include "reader-html.h"
 #include "gsw-utils.h"
 #include <glib/gstdio.h>
 #include <string.h>
@@ -124,6 +125,58 @@ make_raw_module(const gchar *prefix, const gchar *lang)
     write_conf(prefix, "tiny-raw.conf", conf);
     g_free(conf);
     g_free(lang_line);
+}
+
+static void
+make_osis_module(const gchar *prefix)
+{
+    const gchar *entry =
+        "<title>Section heading "
+        "<reference osisRef=\"Ps.23.1\">Ps 23:1</reference></title>\n"
+        "<w lemma=\"strong:G26\">love</w>\n"
+        "<reference osisRef=\"John.3.16\">John 3:16</reference>"
+        "<note n=\"▼\" osisID=\"Gen.1.1!f1\" osisRef=\"Gen.1.1\" "
+        "type=\"explanation\"><reference osisRef=\"Isa.7.14\">"
+        "Isa 7:14</reference>.</note>";
+    gchar *dir = g_build_filename(prefix, "modules", "texts", "rawtext",
+                                  "tinyosis", NULL);
+    gchar *path;
+    GByteArray *idx;
+    gchar *conf;
+
+    g_mkdir_with_parents(dir, 0755);
+
+    path = g_build_filename(dir, "ot", NULL);
+    write_text(path, entry);
+    g_free(path);
+    path = g_build_filename(dir, "nt", NULL);
+    write_text(path, "");
+    g_free(path);
+
+    idx = make_raw_index(0, (guint32)strlen(entry), 5);
+    path = g_build_filename(dir, "ot.vss", NULL);
+    write_bytes(path, idx->data, idx->len);
+    g_free(path);
+    g_byte_array_unref(idx);
+
+    idx = make_raw_index(0, 0, 5);
+    path = g_build_filename(dir, "nt.vss", NULL);
+    write_bytes(path, idx->data, idx->len);
+    g_free(path);
+    g_byte_array_unref(idx);
+    g_free(dir);
+
+    conf = g_strdup_printf(
+        "[TinyOsis]\n"
+        "Description=Tiny OSIS\n"
+        "DataPath=./modules/texts/rawtext/tinyosis/\n"
+        "ModDrv=RawText\n"
+        "Encoding=UTF-8\n"
+        "SourceType=OSIS\n"
+        "Version=1.0\n"
+        "Versification=KJV\n");
+    write_conf(prefix, "tiny-osis.conf", conf);
+    g_free(conf);
 }
 
 static void
@@ -1073,6 +1126,110 @@ test_localized_module_key(void)
 #endif
 }
 
+static void
+run_reader_html_test(void)
+{
+    GError *error = NULL;
+    gchar *prefix = g_dir_make_tmp("gsword-reader-html-XXXXXX", &error);
+    GswManager *manager;
+    GswModule *module;
+    gchar *title = NULL;
+    gchar *language = NULL;
+    gchar *fragment;
+    gchar *document;
+
+    g_assert_no_error(error);
+    g_assert_nonnull(prefix);
+    make_raw_module(prefix, NULL);
+
+    manager = gsw_manager_new_for_path(prefix, &error);
+    g_assert_no_error(error);
+    g_assert_nonnull(manager);
+    module = gsw_manager_get_module(manager, "TinyRaw");
+    g_assert_nonnull(module);
+    g_assert_true(gsw_module_set_key_text(module, "Gen 1:1", &error));
+    g_assert_no_error(error);
+
+    fragment = gsword_reader_html_fragment(module, &title, &language);
+    g_assert_nonnull(fragment);
+    g_assert_nonnull(title);
+    g_assert_nonnull(strstr(fragment, "class=\"gsword-chapter\""));
+    g_assert_nonnull(strstr(fragment, "class=\"gsword-verse\" id=\"v1\""));
+    g_assert_nonnull(strstr(fragment, "gsword://verse/Gen.1.1"));
+    g_assert_nonnull(strstr(fragment, "Raw OT Gen 1:1"));
+    g_assert_null(strstr(fragment, "<script"));
+    g_free(fragment);
+    g_free(title);
+    g_free(language);
+
+    document = gsword_reader_html_document(module);
+    g_assert_nonnull(document);
+    g_assert_nonnull(strstr(document, "<!doctype html>"));
+    g_assert_nonnull(strstr(document, "gsword-verse-number"));
+    g_assert_nonnull(strstr(document, "gsword-active"));
+    g_assert_nonnull(strstr(document, "--gsword-reading-width"));
+    g_assert_nonnull(strstr(document, "--gsword-paragraph-spacing"));
+    g_assert_nonnull(strstr(document, "--gsword-font-scale"));
+    g_free(document);
+
+    g_object_unref(manager);
+    gsw_dir_remove_recursive(prefix, NULL);
+    g_free(prefix);
+}
+
+static void
+test_reader_html_strongs_toggle(void)
+{
+    GError *error = NULL;
+    gchar *prefix = g_dir_make_tmp("gsword-reader-strongs-XXXXXX", &error);
+    GswManager *manager;
+    GswModule *module;
+    gchar *document;
+
+    g_assert_no_error(error);
+    g_assert_nonnull(prefix);
+    make_osis_module(prefix);
+
+    manager = gsw_manager_new_for_path(prefix, &error);
+    g_assert_no_error(error);
+    g_assert_nonnull(manager);
+    module = gsw_manager_get_module(manager, "TinyOsis");
+    g_assert_nonnull(module);
+    g_assert_true(gsw_module_set_key_text(module, "Gen 1:1", &error));
+    g_assert_no_error(error);
+
+    document = gsword_reader_html_document_with_options(module, NULL, TRUE,
+                                                         TRUE);
+    g_assert_nonnull(document);
+    g_assert_nonnull(strstr(document, "class=\"gsw-strongs\""));
+    g_assert_nonnull(strstr(document, "G26"));
+    g_assert_nonnull(strstr(document, "class=\"gsw-heading\""));
+    g_assert_nonnull(strstr(document, "Section heading"));
+    g_assert_nonnull(strstr(document, "class=\"gsword-crossref-inline\""));
+    g_assert_nonnull(strstr(document, "gsword://crossref/1"));
+    g_assert_null(strstr(document, "class=\"gsword-crossref-marker\""));
+    g_assert_nonnull(strstr(document, "--gsword-reading-width"));
+    g_assert_nonnull(strstr(document, "--gsword-paragraph-spacing"));
+    g_assert_nonnull(strstr(document, "--gsword-font-scale"));
+    g_free(document);
+
+    document = gsword_reader_html_document_with_options(module, NULL, FALSE,
+                                                         FALSE);
+    g_assert_nonnull(document);
+    g_assert_null(strstr(document, "class=\"gsw-strongs\""));
+    g_assert_null(strstr(document, "G26"));
+    g_assert_null(strstr(document, "class=\"gsw-heading\""));
+    g_assert_null(strstr(document, "Section heading"));
+    g_assert_nonnull(strstr(document, "love"));
+    g_assert_nonnull(strstr(document, "class=\"gsword-crossref-inline\""));
+    g_assert_nonnull(strstr(document, "class=\"gsword-crossref-marker\""));
+    g_free(document);
+
+    g_object_unref(manager);
+    gsw_dir_remove_recursive(prefix, NULL);
+    g_free(prefix);
+}
+
 int
 main(int argc, char **argv)
 {
@@ -1081,5 +1238,8 @@ main(int argc, char **argv)
     g_test_add_func("/reader/module-language-book-name",
                     test_module_language_book_name);
     g_test_add_func("/reader/localized-key", test_localized_module_key);
+    g_test_add_func("/reader/html", run_reader_html_test);
+    g_test_add_func("/reader/html-strongs-toggle",
+                    test_reader_html_strongs_toggle);
     return g_test_run();
 }

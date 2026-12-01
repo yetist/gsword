@@ -45,7 +45,7 @@ Current implementation:
 - `workspace-pane.c` / `workspace-pane.h`: per-comparison module selection, compact
   reference chooser, rendering, FOLLOW, active verse and drag reorder
 - `search-page.c` / `search-page.h`: internal search page opened from the
-  header search button or `Ctrl+F`, with asynchronous search/cancel, module and
+  header search button or `Ctrl+Shift+F`, with asynchronous search/cancel, module and
   range selection, attribute search, recent searches, match highlighting,
   result navigation and per-module index status/actions
 - `teaching-page.c` / `teaching-page.h`: teaching workspace, scripture view,
@@ -123,9 +123,7 @@ Application UI strings use gettext. The `../po/` directory contains
 `GSW_LOCALEDIR` can point at a build or installed locale directory during
 development.
 
-The application design is documented in `../docs/app-design.md`. The window
-refactor plan and per-stage acceptance records live in
-`../docs/window-refactor-plan.md` and `../docs/window-refactor-acceptance.md`.
+The application design is documented in `../docs/app-design.md`.
 
 The earlier minimal GTK4 prototype remains in `../examples/gtk.c` for API
 experiments and is separate from the installed application.

@@ -5,10 +5,12 @@
  */
 
 #include "library-page.h"
+#include "gsword-ui.h"
 #include "window-private.h"
 #include "app-paths.h"
 #include "library-module-row.h"
 #include "library-module-details.h"
+#include "gsword-html-markup.h"
 #include "library-page-private.h"
 
 #include <glib/gi18n.h>
@@ -41,6 +43,81 @@ gsword_library_page_get_installer(GswordLibraryPage *page)
 {
     g_return_val_if_fail(GSWORD_IS_LIBRARY_PAGE(page), NULL);
     return page->installer;
+}
+
+static gboolean
+on_about_activate_link(GtkLabel *label, const gchar *uri, gpointer user_data)
+{
+    GswordLibraryPage *page = user_data;
+
+    (void)label;
+    if (uri != NULL)
+        gsword_window_handle_link(LIBRARY_WINDOW(page), uri,
+                                  GSWORD_LINK_SOURCE_LIBRARY);
+    return TRUE;
+}
+
+static gboolean
+scroll_to_widget_idle(gpointer user_data)
+{
+    GtkWidget **pair = user_data;
+    GtkWidget *scroll = pair[0];
+    GtkWidget *target = pair[1];
+
+    if (scroll != NULL)
+        g_object_remove_weak_pointer(G_OBJECT(scroll), (gpointer *)&pair[0]);
+    if (target != NULL)
+        g_object_remove_weak_pointer(G_OBJECT(target), (gpointer *)&pair[1]);
+
+    if (scroll != NULL && target != NULL) {
+        GtkWidget *child = gtk_scrolled_window_get_child(
+            GTK_SCROLLED_WINDOW(scroll));
+        GtkAdjustment *vadj = gtk_scrolled_window_get_vadjustment(
+            GTK_SCROLLED_WINDOW(scroll));
+        graphene_rect_t bounds;
+
+        if (child != NULL && vadj != NULL &&
+            gtk_widget_compute_bounds(target, child, &bounds)) {
+            gdouble upper = gtk_adjustment_get_upper(vadj);
+            gdouble page_size = gtk_adjustment_get_page_size(vadj);
+            gdouble max_value = MAX(0.0, upper - page_size);
+            gdouble value = CLAMP(bounds.origin.y - 4.0, 0.0, max_value);
+
+            gtk_adjustment_set_value(vadj, value);
+        }
+    }
+
+    g_free(pair);
+    return G_SOURCE_REMOVE;
+}
+
+/* Expanding a details section should reveal its content instead of leaving it
+ * below the visible portion of the scroll area. */
+static void
+scroll_to_widget_later(GtkWidget *scroll, GtkWidget *target)
+{
+    GtkWidget **pair;
+
+    if (scroll == NULL || target == NULL)
+        return;
+    pair = g_new0(GtkWidget *, 2);
+    pair[0] = scroll;
+    pair[1] = target;
+    g_object_add_weak_pointer(G_OBJECT(scroll), (gpointer *)&pair[0]);
+    g_object_add_weak_pointer(G_OBJECT(target), (gpointer *)&pair[1]);
+    g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, scroll_to_widget_idle, pair, NULL);
+}
+
+static void
+on_detail_expander_expanded(GObject *object, GParamSpec *pspec,
+                            gpointer user_data)
+{
+    GswordLibraryPage *priv = user_data;
+
+    (void)pspec;
+    if (!gtk_expander_get_expanded(GTK_EXPANDER(object)))
+        return;
+    scroll_to_widget_later(priv->details_scroll, GTK_WIDGET(object));
 }
 
 static void update_common_module_details(GswordLibraryPage *priv,
@@ -488,9 +565,17 @@ update_common_module_details(GswordLibraryPage *priv, GswModuleInfo *info,
     gtk_widget_set_visible(GTK_WIDGET(priv->technical_expander), TRUE);
     gtk_label_set_text(priv->license_label, license_text);
     gtk_widget_set_visible(GTK_WIDGET(priv->license_expander), TRUE);
-    gtk_label_set_text(priv->about_label,
-                       about != NULL && *about != '\0'
-                       ? about : _("No additional information is available."));
+    if (about != NULL && *about != '\0') {
+        gboolean needs_web_fallback = FALSE;
+        gchar *markup = gsword_html_to_pango_markup(about,
+                                                    &needs_web_fallback);
+
+        gtk_label_set_markup(priv->about_label, markup);
+        g_free(markup);
+    } else {
+        gtk_label_set_text(priv->about_label,
+                           _("No additional information is available."));
+    }
     gtk_widget_set_visible(GTK_WIDGET(priv->about_expander), TRUE);
 
     g_free(meta);
@@ -1221,112 +1306,9 @@ gsword_library_page_init(GswordLibraryPage *page)
     (void)page;
 }
 
-GswordLibraryPage *
-gsword_library_page_new(GswordWindow *self)
+static void
+setup_library_installer(GswordLibraryPage *priv, GswordWindow *self)
 {
-    GswordLibraryPage *priv = g_object_new(gsword_library_page_get_type(), NULL);
-    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-    GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    GtkWidget *header_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *back = gtk_button_new_from_icon_name("go-previous-symbolic");
-    GtkWidget *page_title = gtk_label_new(_("Module library"));
-    GtkWidget *view_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-    GtkWidget *installed_view;
-    GtkWidget *available_view;
-    GtkWidget *updates_view;
-    GtkWidget *update_all = gtk_button_new_with_label(_("Update all"));
-    GtkWidget *retry_failed = gtk_button_new_with_label(_("Retry failed"));
-    GtkWidget *pause_queue = gtk_button_new_with_label(_("Pause"));
-    GtkWidget *proxy = gtk_button_new_with_label(_("Proxy"));
-    GtkWidget *manage_sources = gtk_button_new_with_label(_("Manage sources"));
-    GtkWidget *source_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *filter_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *filter_row2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *progress_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    AdwNavigationSplitView *split_view = ADW_NAVIGATION_SPLIT_VIEW(
-        adw_navigation_split_view_new());
-    GtkWidget *detail_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *detail_back = gtk_button_new_from_icon_name(
-        "go-previous-symbolic");
-    GtkWidget *left_scroll = gtk_scrolled_window_new();
-    GtkWidget *installed_scroll = gtk_scrolled_window_new();
-    GtkWidget *action_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-    GtkWidget *details_scroll = gtk_scrolled_window_new();
-    GtkWidget *details_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    GtkWidget *technical_expander;
-    GtkWidget *technical_label;
-    GtkWidget *license_expander;
-    GtkWidget *license_label;
-    GtkWidget *about_expander;
-    GtkWidget *about_label;
-    GtkWidget *refresh_sources = gtk_button_new_from_icon_name(
-        "view-refresh-symbolic");
-    GtkWidget *refresh_remote = gtk_button_new_from_icon_name(
-        "network-transmit-receive-symbolic");
-    GtkWidget *test_source = gtk_button_new_with_label(_("Test"));
-    GtkWidget *install = gtk_button_new_with_label(_("Install / Update"));
-    GtkWidget *remove = gtk_button_new_with_label(_("Remove"));
-    GtkWidget *unlock = gtk_button_new_with_label(_("Unlock"));
-    GtkWidget *cancel = gtk_button_new_with_label(_("Cancel"));
-    GtkWidget *local_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
-    GtkWidget *local_label = gtk_label_new(_("Install from local directory"));
-    GtkStringList *type_names = gtk_string_list_new(
-        (const gchar * const[]) { _("All types"), _("Bibles"),
-                                  _("Commentaries"), _("Lexicons / Dictionaries"),
-                                  _("Daily Devotions"), _("General Books"),
-                                  _("Maps"), _("Other Modules"), NULL });
-    GtkStringList *status_names = gtk_string_list_new(
-        (const gchar * const[]) { _("All statuses"), _("Not installed"),
-                                  _("Update available"), _("Installed"),
-                                  _("Installed - local version is newer"),
-                                  _("Installed - up to date"), NULL });
-
-    installed_view = gtk_toggle_button_new_with_label(_("Installed"));
-    available_view = gtk_toggle_button_new_with_label(_("Available"));
-    updates_view = gtk_toggle_button_new_with_label(_("Updates"));
-    gtk_toggle_button_set_group(GTK_TOGGLE_BUTTON(available_view),
-                                GTK_TOGGLE_BUTTON(installed_view));
-    gtk_toggle_button_set_group(GTK_TOGGLE_BUTTON(updates_view),
-                                GTK_TOGGLE_BUTTON(installed_view));
-    g_object_set_data(G_OBJECT(installed_view), "library-view",
-                      GINT_TO_POINTER(0));
-    g_object_set_data(G_OBJECT(available_view), "library-view",
-                      GINT_TO_POINTER(1));
-    g_object_set_data(G_OBJECT(updates_view), "library-view",
-                      GINT_TO_POINTER(2));
-    gtk_widget_add_css_class(manage_sources, "flat");
-    gtk_widget_add_css_class(proxy, "flat");
-    g_signal_connect(manage_sources, "clicked",
-                     G_CALLBACK(gsword_library_page_show_sources_dialog), self);
-    g_signal_connect(proxy, "clicked", G_CALLBACK(on_proxy_clicked), self);
-    g_signal_connect(installed_view, "toggled",
-                     G_CALLBACK(on_view_toggled), self);
-    g_signal_connect(available_view, "toggled",
-                     G_CALLBACK(on_view_toggled), self);
-    g_signal_connect(updates_view, "toggled",
-                     G_CALLBACK(on_view_toggled), self);
-    gtk_widget_add_css_class(update_all, "flat");
-    gtk_widget_set_tooltip_text(update_all, _("Install all available updates"));
-    gtk_widget_set_visible(update_all, FALSE);
-    gtk_widget_set_visible(retry_failed, FALSE);
-    gtk_widget_set_visible(pause_queue, FALSE);
-    g_signal_connect(update_all, "clicked",
-                     G_CALLBACK(gsword_library_on_update_all_clicked), self);
-    g_signal_connect(pause_queue, "clicked",
-                     G_CALLBACK(gsword_library_on_pause_queue_clicked), self);
-    g_signal_connect(retry_failed, "clicked",
-                     G_CALLBACK(gsword_library_on_retry_failed_clicked), self);
-    gtk_widget_add_css_class(view_row, "linked");
-    gtk_box_append(GTK_BOX(view_row), installed_view);
-    gtk_box_append(GTK_BOX(view_row), available_view);
-    gtk_box_append(GTK_BOX(view_row), updates_view);
-    gtk_box_append(GTK_BOX(view_row), update_all);
-    gtk_box_append(GTK_BOX(view_row), retry_failed);
-    gtk_box_append(GTK_BOX(view_row), pause_queue);
-    gtk_box_append(GTK_BOX(view_row), proxy);
-    gtk_box_append(GTK_BOX(view_row), manage_sources);
-
     gsword_page_set_window(GSWORD_PAGE(priv), self);
     priv->manager = gsword_window_get_manager(self);
     priv->settings = gsword_window_get_settings(self);
@@ -1376,10 +1358,94 @@ gsword_library_page_new(GswordWindow *self)
         g_free(proxy_user);
         g_free(proxy_password);
     }
-    gtk_widget_set_margin_top(controls, 8);
-    gtk_widget_set_margin_bottom(controls, 8);
-    gtk_widget_set_margin_start(controls, 12);
-    gtk_widget_set_margin_end(controls, 12);
+}
+
+static GtkWidget *
+build_library_controls(GswordLibraryPage *priv, GswordWindow *self)
+{
+    GtkWidget *controls = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *header_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *back = gtk_button_new_from_icon_name("go-previous-symbolic");
+    GtkWidget *page_title = gtk_label_new(_("Module library"));
+    GtkWidget *view_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
+    GtkWidget *installed_view;
+    GtkWidget *available_view;
+    GtkWidget *updates_view;
+    GtkWidget *update_all = gtk_button_new_with_label(_("Update all"));
+    GtkWidget *retry_failed = gtk_button_new_with_label(_("Retry failed"));
+    GtkWidget *pause_queue = gtk_button_new_with_label(_("Pause"));
+    GtkWidget *proxy = gtk_button_new_with_label(_("Proxy"));
+    GtkWidget *manage_sources = gtk_button_new_with_label(
+        _("Manage sources"));
+    GtkWidget *source_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *filter_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *filter_row2 = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *progress_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *refresh_sources = gtk_button_new_from_icon_name(
+        "view-refresh-symbolic");
+    GtkWidget *refresh_remote = gtk_button_new_from_icon_name(
+        "network-transmit-receive-symbolic");
+    GtkWidget *test_source = gtk_button_new_with_label(_("Test"));
+    GtkWidget *cancel = gtk_button_new_with_label(_("Cancel"));
+    GtkStringList *type_names = gtk_string_list_new(
+        (const gchar * const[]) { _("All types"), _("Bibles"),
+                                  _("Commentaries"), _("Lexicons / Dictionaries"),
+                                  _("Daily Devotions"), _("General Books"),
+                                  _("Maps"), _("Other Modules"), NULL });
+    GtkStringList *status_names = gtk_string_list_new(
+        (const gchar * const[]) { _("All statuses"), _("Not installed"),
+                                  _("Update available"), _("Installed"),
+                                  _("Installed - local version is newer"),
+                                  _("Installed - up to date"), NULL });
+
+    installed_view = gtk_toggle_button_new_with_label(_("Installed"));
+    available_view = gtk_toggle_button_new_with_label(_("Available"));
+    updates_view = gtk_toggle_button_new_with_label(_("Updates"));
+
+    gtk_toggle_button_set_group(GTK_TOGGLE_BUTTON(available_view),
+                                GTK_TOGGLE_BUTTON(installed_view));
+    gtk_toggle_button_set_group(GTK_TOGGLE_BUTTON(updates_view),
+                                GTK_TOGGLE_BUTTON(installed_view));
+    g_object_set_data(G_OBJECT(installed_view), "library-view",
+                      GINT_TO_POINTER(0));
+    g_object_set_data(G_OBJECT(available_view), "library-view",
+                      GINT_TO_POINTER(1));
+    g_object_set_data(G_OBJECT(updates_view), "library-view",
+                      GINT_TO_POINTER(2));
+    gtk_widget_add_css_class(manage_sources, "flat");
+    gtk_widget_add_css_class(proxy, "flat");
+    g_signal_connect(manage_sources, "clicked",
+                     G_CALLBACK(gsword_library_page_show_sources_dialog), self);
+    g_signal_connect(proxy, "clicked", G_CALLBACK(on_proxy_clicked), self);
+    g_signal_connect(installed_view, "toggled",
+                     G_CALLBACK(on_view_toggled), self);
+    g_signal_connect(available_view, "toggled",
+                     G_CALLBACK(on_view_toggled), self);
+    g_signal_connect(updates_view, "toggled",
+                     G_CALLBACK(on_view_toggled), self);
+    gtk_widget_add_css_class(update_all, "flat");
+    gtk_widget_set_tooltip_text(update_all, _("Install all available updates"));
+    gtk_widget_set_visible(update_all, FALSE);
+    gtk_widget_set_visible(retry_failed, FALSE);
+    gtk_widget_set_visible(pause_queue, FALSE);
+    g_signal_connect(update_all, "clicked",
+                     G_CALLBACK(gsword_library_on_update_all_clicked), self);
+    g_signal_connect(pause_queue, "clicked",
+                     G_CALLBACK(gsword_library_on_pause_queue_clicked), self);
+    g_signal_connect(retry_failed, "clicked",
+                     G_CALLBACK(gsword_library_on_retry_failed_clicked), self);
+    gtk_widget_add_css_class(view_row, "linked");
+    gtk_box_append(GTK_BOX(view_row), installed_view);
+    gtk_box_append(GTK_BOX(view_row), available_view);
+    gtk_box_append(GTK_BOX(view_row), updates_view);
+    gtk_box_append(GTK_BOX(view_row), update_all);
+    gtk_box_append(GTK_BOX(view_row), retry_failed);
+    gtk_box_append(GTK_BOX(view_row), pause_queue);
+    gtk_box_append(GTK_BOX(view_row), proxy);
+    gtk_box_append(GTK_BOX(view_row), manage_sources);
+
+
+    gsword_ui_set_margins(controls, 8, 8, 12, 12);
 
     priv->source_dropdown = GTK_DROP_DOWN(gtk_drop_down_new(NULL, NULL));
     priv->install_search = GTK_ENTRY(gtk_entry_new());
@@ -1500,6 +1566,21 @@ gsword_library_page_new(GswordWindow *self)
         gtk_box_append(GTK_BOX(controls), priv->install_queue_scroll);
     }
 
+    priv->installed_view_button = GTK_TOGGLE_BUTTON(installed_view);
+    priv->available_view_button = GTK_TOGGLE_BUTTON(available_view);
+    priv->updates_view_button = GTK_TOGGLE_BUTTON(updates_view);
+    priv->update_all_button = GTK_BUTTON(update_all);
+    priv->retry_failed_button = GTK_BUTTON(retry_failed);
+    priv->pause_queue_button = GTK_BUTTON(pause_queue);
+    return controls;
+}
+
+static GtkWidget *
+build_library_models(GswordLibraryPage *priv, GswordWindow *self)
+{
+    GtkWidget *left_scroll = gtk_scrolled_window_new();
+    GtkWidget *installed_scroll = gtk_scrolled_window_new();
+
     priv->installed_store = g_list_store_new(gsword_module_row_get_type());
     priv->installed_filter = GTK_CUSTOM_FILTER(gtk_custom_filter_new(
         installed_module_filter, priv, NULL));
@@ -1557,10 +1638,8 @@ gsword_library_page_new(GswordWindow *self)
                                    GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     {
         GtkWidget *overlay = gtk_overlay_new();
-        GtkWidget *empty = gtk_label_new(
+        GtkWidget *empty = gsword_ui_dim_label(
             _("No modules match the current filters."));
-
-        gtk_widget_add_css_class(empty, "dim-label");
         gtk_widget_set_halign(empty, GTK_ALIGN_CENTER);
         gtk_widget_set_valign(empty, GTK_ALIGN_CENTER);
         gtk_widget_set_margin_start(empty, 12);
@@ -1575,9 +1654,7 @@ gsword_library_page_new(GswordWindow *self)
                                    GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     {
         GtkWidget *overlay = gtk_overlay_new();
-        GtkWidget *empty = gtk_label_new(_("No installed modules."));
-
-        gtk_widget_add_css_class(empty, "dim-label");
+        GtkWidget *empty = gsword_ui_dim_label(_("No installed modules."));
         gtk_widget_set_halign(empty, GTK_ALIGN_CENTER);
         gtk_widget_set_valign(empty, GTK_ALIGN_CENTER);
         gtk_widget_set_margin_start(empty, 12);
@@ -1595,6 +1672,31 @@ gsword_library_page_new(GswordWindow *self)
     gtk_stack_add_named(priv->list_stack, left_scroll, "remote");
     gtk_widget_set_vexpand(GTK_WIDGET(priv->list_stack), TRUE);
     gtk_widget_set_size_request(GTK_WIDGET(priv->list_stack), 220, -1);
+
+    priv->remote_title = GTK_LABEL(gtk_label_new(_("Select a module")));    return GTK_WIDGET(priv->list_stack);
+}
+
+static GtkWidget *
+build_library_details(GswordLibraryPage *priv, GswordWindow *self)
+{
+    GtkWidget *right = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+    GtkWidget *detail_header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *detail_back = gtk_button_new_from_icon_name(
+        "go-previous-symbolic");
+    GtkWidget *action_row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+    GtkWidget *details_scroll = gtk_scrolled_window_new();
+    GtkWidget *details_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *technical_expander;
+    GtkWidget *technical_label;
+    GtkWidget *license_expander;
+    GtkWidget *license_label;
+    GtkWidget *about_expander;
+    GtkWidget *about_label;
+    GtkWidget *install = gtk_button_new_with_label(_("Install / Update"));
+    GtkWidget *remove = gtk_button_new_with_label(_("Remove"));
+    GtkWidget *unlock = gtk_button_new_with_label(_("Unlock"));
+    GtkWidget *local_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+    GtkWidget *local_label = gtk_label_new(_("Install from local directory"));
 
     priv->remote_title = GTK_LABEL(gtk_label_new(_("Select a module")));
     gtk_label_set_xalign(priv->remote_title, 0.0f);
@@ -1639,6 +1741,8 @@ gsword_library_page_new(GswordWindow *self)
     gtk_label_set_xalign(GTK_LABEL(about_label), 0.0f);
     gtk_label_set_wrap(GTK_LABEL(about_label), TRUE);
     gtk_label_set_selectable(GTK_LABEL(about_label), TRUE);
+    g_signal_connect(about_label, "activate-link",
+                     G_CALLBACK(on_about_activate_link), priv);
     gtk_widget_set_margin_start(about_label, 12);
     gtk_expander_set_child(GTK_EXPANDER(about_expander), about_label);
     priv->about_expander = GTK_EXPANDER(about_expander);
@@ -1647,6 +1751,13 @@ gsword_library_page_new(GswordWindow *self)
     gtk_widget_set_visible(technical_expander, FALSE);
     gtk_widget_set_visible(license_expander, FALSE);
     gtk_widget_set_visible(about_expander, FALSE);
+    g_signal_connect(technical_expander, "notify::expanded",
+                     G_CALLBACK(on_detail_expander_expanded), priv);
+    g_signal_connect(license_expander, "notify::expanded",
+                     G_CALLBACK(on_detail_expander_expanded), priv);
+    g_signal_connect(about_expander, "notify::expanded",
+                     G_CALLBACK(on_detail_expander_expanded), priv);
+    priv->details_scroll = details_scroll;
     gtk_box_append(GTK_BOX(details_box), GTK_WIDGET(priv->remote_meta));
     gtk_box_append(GTK_BOX(details_box), GTK_WIDGET(priv->remote_warning));
     gtk_box_append(GTK_BOX(details_box), technical_expander);
@@ -1711,6 +1822,18 @@ gsword_library_page_new(GswordWindow *self)
     gtk_box_append(GTK_BOX(right), local_box);
     priv->local_box = local_box;
 
+    priv->detail_back = detail_back;
+    return right;
+}
+
+static GtkWidget *
+build_library_split(GswordLibraryPage *priv, GswordWindow *self,
+                    GtkWidget *controls, GtkWidget *right)
+{
+    AdwNavigationSplitView *split_view = ADW_NAVIGATION_SPLIT_VIEW(
+        adw_navigation_split_view_new());
+    GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+
     gtk_widget_set_vexpand(GTK_WIDGET(split_view), TRUE);
     adw_navigation_split_view_set_sidebar(split_view,
         adw_navigation_page_new(GTK_WIDGET(priv->list_stack), _("Modules")));
@@ -1720,25 +1843,37 @@ gsword_library_page_new(GswordWindow *self)
     adw_navigation_split_view_set_max_sidebar_width(split_view, 300);
     adw_navigation_split_view_set_sidebar_width_fraction(split_view, 0.24);
     priv->split_view = split_view;
-    priv->detail_back = detail_back;
     g_signal_connect(split_view, "notify::collapsed",
                      G_CALLBACK(on_split_collapsed_changed), self);
-    gtk_widget_set_visible(detail_back,
+    gtk_widget_set_visible(GTK_WIDGET(priv->detail_back),
         adw_navigation_split_view_get_collapsed(split_view));
     gtk_box_append(GTK_BOX(box), controls);
     gtk_box_append(GTK_BOX(box), GTK_WIDGET(split_view));
     gsword_page_set_widget(GSWORD_PAGE(priv), box);
-    priv->installed_view_button = GTK_TOGGLE_BUTTON(installed_view);
-    priv->available_view_button = GTK_TOGGLE_BUTTON(available_view);
-    priv->updates_view_button = GTK_TOGGLE_BUTTON(updates_view);
-    priv->update_all_button = GTK_BUTTON(update_all);
-    priv->retry_failed_button = GTK_BUTTON(retry_failed);
-    priv->pause_queue_button = GTK_BUTTON(pause_queue);
-    gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(installed_view), TRUE);
+    gtk_toggle_button_set_active(priv->installed_view_button, TRUE);
     gsword_library_update_library_view(self, 0);
-    return priv;
+    return box;
 }
 
+GswordLibraryPage *
+gsword_library_page_new(GswordWindow *self)
+{
+    GswordLibraryPage *priv = g_object_new(gsword_library_page_get_type(), NULL);
+    GtkWidget *controls;
+    GtkWidget *right;
+
+    gsword_page_set_window(GSWORD_PAGE(priv), self);
+    priv->manager = gsword_window_get_manager(self);
+    priv->settings = gsword_window_get_settings(self);
+    g_object_set_data(G_OBJECT(self), "gsword-library-page", priv);
+
+    setup_library_installer(priv, self);
+    controls = build_library_controls(priv, self);
+    build_library_models(priv, self);
+    right = build_library_details(priv, self);
+    build_library_split(priv, self, controls, right);
+    return priv;
+}
 
 GtkWidget *
 gsword_library_page_widget(GswordLibraryPage *page)

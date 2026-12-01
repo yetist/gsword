@@ -5,7 +5,9 @@
  */
 
 #include "resource-page.h"
+#include "gsword-ui.h"
 #include "app-paths.h"
+#include "gsword-content-view.h"
 #include "image-utils.h"
 #include "image-view.h"
 #include "window-private.h"
@@ -29,7 +31,7 @@ struct _GswordResourcePage {
     GtkLabel *path;
     GtkListBox *tree;
     GtkStack *content;
-    GtkTextView *text;
+    GswordContentView *view;
     GswordImageView *image_view;
     GtkWidget *image_controls;
     GtkButton *zoom_out;
@@ -420,10 +422,7 @@ build_image_popover(GswordResourcePage *page)
 
     gtk_popover_set_autohide(GTK_POPOVER(popover), TRUE);
     gtk_popover_set_has_arrow(GTK_POPOVER(popover), TRUE);
-    gtk_widget_set_margin_top(menu, 6);
-    gtk_widget_set_margin_bottom(menu, 6);
-    gtk_widget_set_margin_start(menu, 6);
-    gtk_widget_set_margin_end(menu, 6);
+    gsword_ui_set_margins(menu, 6, 6, 6, 6);
     gtk_box_append(GTK_BOX(menu),
                    image_menu_item(_("Fit width"),
                                    G_CALLBACK(on_menu_fit_width), page));
@@ -477,6 +476,46 @@ show_image(GswordResourcePage *page, const gchar *raw, GError **error)
 }
 
 static void
+configure_resource_module(GswModule *module)
+{
+    static const gchar *const names[] = {
+        "Cross-references", "Footnotes", "Headings", "Images",
+        "Morphological Tags", "Strong's Numbers", NULL
+    };
+
+    for (guint i = 0; module != NULL && names[i] != NULL; i++) {
+        if (gsw_module_get_option(module, names[i]) != NULL)
+            gsw_module_set_option(module, names[i], "On");
+    }
+}
+
+static void
+on_link_activated(GswordContentView *view, const gchar *uri,
+                  gpointer user_data)
+{
+    GswordResourcePage *page = user_data;
+
+    (void)view;
+    gsword_window_handle_link(RESOURCE_WINDOW(page), uri,
+                              GSWORD_LINK_SOURCE_RESOURCE);
+}
+
+static void
+show_resource_html(GswordResourcePage *page, const gchar *html,
+                   const gchar *path)
+{
+    const gchar *name;
+
+    if (html == NULL || *html == '\0') {
+        gsword_content_view_set_text(page->view,
+                                     _("No content in this resource entry."));
+        return;
+    }
+    name = page->module != NULL ? gsw_module_get_name(page->module) : "";
+    gsword_content_view_set_module_html(page->view, name, path, html);
+}
+
+static void
 show_path(GswordResourcePage *page, const gchar *path)
 {
     GError *error = NULL;
@@ -509,14 +548,14 @@ show_path(GswordResourcePage *page, const gchar *path)
     }
 
     clear_image(page);
-    text = gsw_module_get_text(page->module, &error);
+    text = gsw_module_get_render_html(page->module, &error);
     if (text == NULL) {
         gsword_window_show_error(RESOURCE_WINDOW(page),
                                  _("Cannot read resource entry"), error);
         g_clear_error(&error);
         return;
     }
-    gsword_window_set_view_text(page->text, text);
+    show_resource_html(page, text, path);
     g_free(text);
     gtk_stack_set_visible_child_name(page->content, "text");
 }
@@ -596,6 +635,8 @@ gsword_resource_page_open(GswordResourcePage *page, const gchar *name,
     g_free(page->data_dir);
     page->data_dir = g_strdup(gsw_module_info_get_absolute_data_path(info));
     page->map_mode = map;
+    configure_resource_module(page->module);
+    gsword_content_view_set_manager(page->view, manager);
     gtk_label_set_text(page->title, name);
     gtk_label_set_text(page->path, "");
     gtk_widget_set_tooltip_text(GTK_WIDGET(page->path), NULL);
@@ -606,9 +647,9 @@ gsword_resource_page_open(GswordResourcePage *page, const gchar *name,
     collect_entries((GswTreeKey *)gsw_module_get_key(page->module),
                     entries, 0);
 
-    root_text = gsw_module_get_text(page->module, &error);
+    root_text = gsw_module_get_render_html(page->module, &error);
     if (root_text != NULL) {
-        gsword_window_set_view_text(page->text, root_text);
+        show_resource_html(page, root_text, "");
         gtk_stack_set_visible_child_name(page->content, "text");
         g_free(root_text);
     }
@@ -686,6 +727,7 @@ gsword_resource_page_dispose(GObject *object)
     GswordResourcePage *page = GSWORD_RESOURCE_PAGE(object);
 
     g_clear_object(&page->module);
+    g_clear_object(&page->view);
     gsword_page_dispose_popover(&page->image_context_menu);
 
     G_OBJECT_CLASS(gsword_resource_page_parent_class)->dispose(object);
@@ -722,7 +764,6 @@ gsword_resource_page_new(GswordWindow *window)
     GtkWidget *header;
     GtkWidget *paned;
     GtkWidget *tree_scroll;
-    GtkWidget *content_scroll;
     GtkWidget *back;
     GtkWidget *text_box;
     GtkWidget *view_widget;
@@ -740,14 +781,10 @@ gsword_resource_page_new(GswordWindow *window)
     header = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     paned = gtk_paned_new(GTK_ORIENTATION_HORIZONTAL);
     tree_scroll = gtk_scrolled_window_new();
-    content_scroll = gtk_scrolled_window_new();
     back = gtk_button_new_with_label(_("Back to reading"));
     text_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 
-    gtk_widget_set_margin_top(header, 8);
-    gtk_widget_set_margin_bottom(header, 8);
-    gtk_widget_set_margin_start(header, 12);
-    gtk_widget_set_margin_end(header, 12);
+    gsword_ui_set_margins(header, 8, 8, 12, 12);
     page->title = GTK_LABEL(gtk_label_new(""));
     gtk_label_set_xalign(page->title, 0.0f);
     gtk_label_set_ellipsize(page->title, PANGO_ELLIPSIZE_END);
@@ -805,18 +842,15 @@ gsword_resource_page_new(GswordWindow *window)
                                    GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
     gtk_widget_set_size_request(tree_scroll, 220, -1);
 
-    page->text = GTK_TEXT_VIEW(gtk_text_view_new());
-    gtk_text_view_set_editable(page->text, FALSE);
-    gtk_text_view_set_cursor_visible(page->text, FALSE);
-    gtk_text_view_set_wrap_mode(page->text, GTK_WRAP_WORD_CHAR);
-    gtk_text_view_set_left_margin(page->text, 16);
-    gtk_text_view_set_right_margin(page->text, 16);
-    gtk_text_view_set_top_margin(page->text, 16);
-    gtk_text_view_set_bottom_margin(page->text, 16);
-    gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(content_scroll),
-                                  GTK_WIDGET(page->text));
-    gtk_widget_set_vexpand(content_scroll, TRUE);
-    gtk_box_append(GTK_BOX(text_box), content_scroll);
+    page->view = gsword_content_view_new();
+    gsword_content_view_set_manager(page->view,
+                                    gsword_window_get_manager(window));
+    g_signal_connect(page->view, "link-activated",
+                     G_CALLBACK(on_link_activated), page);
+    gsword_content_view_set_text(page->view, "");
+    gtk_widget_set_vexpand(gsword_content_view_get_widget(page->view), TRUE);
+    gtk_box_append(GTK_BOX(text_box),
+                   gsword_content_view_get_widget(page->view));
 
     page->image_view = GSWORD_IMAGE_VIEW(gsword_image_view_new());
     view_widget = GTK_WIDGET(page->image_view);

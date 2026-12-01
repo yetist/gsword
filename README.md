@@ -116,8 +116,7 @@ libsword/
 ├── tools/                Locale import, validation, and versification tools
 ├── examples/             Library examples and GTK4 prototype
 ├── tests/                Library tests, reference chooser tests, and demos
-├── docs/                 Design, format, milestone, and application docs
-└── sword-1.9.0/          Upstream SWORD sources, reference only, not built
+└── docs/                 Design, format, milestone, and application docs
 ```
 
 The GSword application depends only on the public interfaces in `include/gsword/`.
@@ -268,7 +267,8 @@ meson compile -C build-doc docs
 - libcurl (>= 7.68)
 - zlib
 - Optional: libbz2, liblzma, gobject-introspection, vala/vapigen, gi-docgen
-- GSword desktop application: GTK4, libadwaita, SQLite3, optional GtkSourceView 5
+- GSword desktop application: GTK4, libadwaita, SQLite3, WebKitGTK 6.0,
+  libcmark, optional GtkSourceView 5
 - Meson / Ninja, pkg-config
 
 ## Contributing

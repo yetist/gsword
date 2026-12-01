@@ -5,6 +5,7 @@
  */
 
 #include "module-sidebar.h"
+#include "gsword-ui.h"
 #include "window-private.h"
 
 #include <glib/gi18n.h>
@@ -72,10 +73,7 @@ make_module_row(GswordModuleSidebar *sidebar, GswModuleInfo *info)
     gchar *search_text;
 
     gtk_widget_add_css_class(box, "module-row");
-    gtk_widget_set_margin_top(box, 8);
-    gtk_widget_set_margin_bottom(box, 8);
-    gtk_widget_set_margin_start(box, 10);
-    gtk_widget_set_margin_end(box, 10);
+    gsword_ui_set_margins(box, 8, 8, 10, 10);
 
     gtk_label_set_xalign(GTK_LABEL(name_label), 0.0f);
     gtk_widget_add_css_class(name_label, "heading");
@@ -312,10 +310,7 @@ gsword_module_sidebar_populate(GswordModuleSidebar *sidebar)
 
         gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
         gtk_widget_add_css_class(label, "dim-label");
-        gtk_widget_set_margin_top(label, 12);
-        gtk_widget_set_margin_bottom(label, 12);
-        gtk_widget_set_margin_start(label, 10);
-        gtk_widget_set_margin_end(label, 10);
+        gsword_ui_set_margins(label, 12, 12, 10, 10);
         gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
         gtk_list_box_row_set_selectable(GTK_LIST_BOX_ROW(row), FALSE);
         gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), FALSE);

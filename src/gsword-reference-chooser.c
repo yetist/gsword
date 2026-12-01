@@ -5,6 +5,7 @@
  */
 
 #include "gsword-reference-chooser.h"
+#include "gsword-ui.h"
 
 #include <glib/gi18n.h>
 #include <string.h>
@@ -237,10 +238,7 @@ populate_book_list(GswordReferenceChooserPrivate *priv, GPtrArray *filter)
         gtk_widget_add_css_class(abbrev, "dim-label");
         gtk_box_append(GTK_BOX(box), name);
         gtk_box_append(GTK_BOX(box), abbrev);
-        gtk_widget_set_margin_top(box, 4);
-        gtk_widget_set_margin_bottom(box, 4);
-        gtk_widget_set_margin_start(box, 8);
-        gtk_widget_set_margin_end(box, 8);
+        gsword_ui_set_margins(box, 4, 4, 8, 8);
         gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);
         g_object_set_data(G_OBJECT(row), "book-index",
                           GINT_TO_POINTER(book->index + 1));
@@ -1494,34 +1492,12 @@ make_path_segment_button(GtkLabel **label_out, gint width, gint width_chars)
 }
 
 static void
-gsword_reference_chooser_init(GswordReferenceChooser *self)
+build_reference_path_row(GswordReferenceChooser *self)
 {
     GswordReferenceChooserPrivate *priv = chooser_priv(self);
-    GtkWidget *chapter_scroll;
-    GtkWidget *verse_scroll;
-    GtkWidget *popover_box;
-    GtkWidget *paned;
-    GtkWidget *pane_separator;
-    GtkWidget *book_page;
-    GtkWidget *chapter_page;
     GtkWidget *nav_row;
     GtkWidget *separator;
     GtkWidget *edit_button;
-
-    gtk_orientable_set_orientation(GTK_ORIENTABLE(self),
-                                   GTK_ORIENTATION_VERTICAL);
-    gtk_box_set_spacing(GTK_BOX(self), 4);
-
-    priv->self = self;
-    priv->v11n = gsw_versification_mgr_get_system(
-        gsw_versification_mgr_get_default(), "KJV");
-    priv->versification_name = g_strdup("KJV");
-    priv->locale = g_strdup("en");
-    priv->book = 0;
-    priv->chapter = 1;
-    priv->verse = 1;
-
-    ensure_widget_css();
 
     priv->entry = GTK_ENTRY(gtk_entry_new());
     gtk_entry_set_placeholder_text(priv->entry,
@@ -1546,10 +1522,8 @@ gsword_reference_chooser_init(GswordReferenceChooser *self)
         gtk_button_new_from_icon_name("go-previous-symbolic"));
     priv->next_verse_button = GTK_BUTTON(
         gtk_button_new_from_icon_name("go-next-symbolic"));
-    edit_button = gtk_button_new_from_icon_name("document-edit-symbolic");
-    gtk_widget_add_css_class(edit_button, "flat");
-    gtk_widget_set_tooltip_text(edit_button,
-                                _("Edit reference (Ctrl+L)"));
+    edit_button = gsword_ui_flat_icon_button(
+        "document-edit-symbolic", _("Edit reference (Ctrl+L)"));
     g_signal_connect(edit_button, "clicked",
                      G_CALLBACK(on_edit_clicked), self);
     priv->edit_button = GTK_BUTTON(edit_button);
@@ -1664,6 +1638,19 @@ gsword_reference_chooser_init(GswordReferenceChooser *self)
             key_controller, GTK_PHASE_CAPTURE);
         gtk_widget_add_controller(GTK_WIDGET(self), key_controller);
     }
+}
+
+static void
+build_reference_picker(GswordReferenceChooser *self)
+{
+    GswordReferenceChooserPrivate *priv = chooser_priv(self);
+    GtkWidget *chapter_scroll;
+    GtkWidget *verse_scroll;
+    GtkWidget *popover_box;
+    GtkWidget *paned;
+    GtkWidget *pane_separator;
+    GtkWidget *book_page;
+    GtkWidget *chapter_page;
 
     priv->filter_entry = GTK_ENTRY(gtk_entry_new());
     gtk_entry_set_placeholder_text(priv->filter_entry,
@@ -1830,6 +1817,29 @@ gsword_reference_chooser_init(GswordReferenceChooser *self)
     gtk_box_append(GTK_BOX(popover_box), paned);
     gtk_box_append(GTK_BOX(popover_box), GTK_WIDGET(priv->hint));
     gtk_popover_set_child(priv->popover, popover_box);
+}
+
+static void
+gsword_reference_chooser_init(GswordReferenceChooser *self)
+{
+    GswordReferenceChooserPrivate *priv = chooser_priv(self);
+
+    gtk_orientable_set_orientation(GTK_ORIENTABLE(self),
+                                   GTK_ORIENTATION_VERTICAL);
+    gtk_box_set_spacing(GTK_BOX(self), 4);
+
+    priv->self = self;
+    priv->v11n = gsw_versification_mgr_get_system(
+        gsw_versification_mgr_get_default(), "KJV");
+    priv->versification_name = g_strdup("KJV");
+    priv->locale = g_strdup("en");
+    priv->book = 0;
+    priv->chapter = 1;
+    priv->verse = 1;
+
+    ensure_widget_css();
+    build_reference_path_row(self);
+    build_reference_picker(self);
 
     load_books(priv);
     refresh_picker(priv, TRUE);

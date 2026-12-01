@@ -5,6 +5,7 @@
  */
 
 #include "plan-page.h"
+#include "gsword-ui.h"
 #include "reference-utils.h"
 #include "devotion-page.h"
 #include "memory-page.h"
@@ -208,10 +209,7 @@ make_plan_placeholder(const gchar *text)
 
     gtk_label_set_wrap(GTK_LABEL(label), TRUE);
     gtk_label_set_xalign(GTK_LABEL(label), 0.0f);
-    gtk_widget_set_margin_top(label, 12);
-    gtk_widget_set_margin_bottom(label, 12);
-    gtk_widget_set_margin_start(label, 8);
-    gtk_widget_set_margin_end(label, 8);
+    gsword_ui_set_margins(label, 12, 12, 8, 8);
     gtk_widget_add_css_class(label, "dim-label");
     gtk_widget_add_css_class(label, "caption");
     return label;
@@ -1150,14 +1148,8 @@ gsword_plan_page_new(GswordWindow *window)
     GtkWidget *delete = gtk_button_new_from_icon_name("edit-delete-symbolic");
 
     gsword_page_set_window(GSWORD_PAGE(page), window);
-    gtk_widget_set_margin_top(today_page, 10);
-    gtk_widget_set_margin_bottom(today_page, 10);
-    gtk_widget_set_margin_start(today_page, 12);
-    gtk_widget_set_margin_end(today_page, 12);
-    gtk_widget_set_margin_top(plans_page, 10);
-    gtk_widget_set_margin_bottom(plans_page, 10);
-    gtk_widget_set_margin_start(plans_page, 12);
-    gtk_widget_set_margin_end(plans_page, 12);
+    gsword_ui_set_margins(today_page, 10, 10, 12, 12);
+    gsword_ui_set_margins(plans_page, 10, 10, 12, 12);
 
     page->plans_list = GTK_LIST_BOX(gtk_list_box_new());
     gtk_list_box_set_selection_mode(page->plans_list, GTK_SELECTION_NONE);

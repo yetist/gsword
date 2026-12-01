@@ -5,6 +5,7 @@
  */
 
 #include "search-page.h"
+#include "gsword-ui.h"
 #include "app-paths.h"
 #include "window-private.h"
 
@@ -719,10 +720,7 @@ rebuild_list_menu(GswordSearchPage *page)
     lists = NULL;
     gtk_widget_add_css_class(title, "heading");
     gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
-    gtk_widget_set_margin_top(box, 8);
-    gtk_widget_set_margin_bottom(box, 8);
-    gtk_widget_set_margin_start(box, 8);
-    gtk_widget_set_margin_end(box, 8);
+    gsword_ui_set_margins(box, 8, 8, 8, 8);
     gtk_box_append(GTK_BOX(box), title);
 
     if (store == NULL) {
@@ -916,10 +914,7 @@ show_context_menu(GswordSearchPage *page, GtkListBoxRow *row,
     gtk_label_set_markup(GTK_LABEL(header), header_text);
     gtk_label_set_xalign(GTK_LABEL(header), 0.0f);
     gtk_label_set_ellipsize(GTK_LABEL(header), PANGO_ELLIPSIZE_MIDDLE);
-    gtk_widget_set_margin_top(header, 8);
-    gtk_widget_set_margin_bottom(header, 6);
-    gtk_widget_set_margin_start(header, 10);
-    gtk_widget_set_margin_end(header, 10);
+    gsword_ui_set_margins(header, 8, 6, 10, 10);
     gtk_box_append(GTK_BOX(box), header);
     g_free(header_text);
     g_free(module_escaped);
@@ -965,10 +960,7 @@ show_context_menu(GswordSearchPage *page, GtkListBoxRow *row,
     if (child != NULL)
         gtk_popover_set_child(page->context_menu, NULL);
     gtk_box_set_spacing(GTK_BOX(box), 2);
-    gtk_widget_set_margin_top(box, 4);
-    gtk_widget_set_margin_bottom(box, 4);
-    gtk_widget_set_margin_start(box, 4);
-    gtk_widget_set_margin_end(box, 4);
+    gsword_ui_set_margins(box, 4, 4, 4, 4);
     gtk_popover_set_child(page->context_menu, box);
     gtk_popover_set_pointing_to(page->context_menu, &rect);
     gtk_popover_popup(page->context_menu);
@@ -1477,10 +1469,7 @@ gsword_search_page_new(GswordWindow *window)
     delete = gtk_button_new_with_label(_("Delete index"));
     scrolled = gtk_scrolled_window_new();
 
-    gtk_widget_set_margin_top(controls, 8);
-    gtk_widget_set_margin_bottom(controls, 8);
-    gtk_widget_set_margin_start(controls, 12);
-    gtk_widget_set_margin_end(controls, 12);
+    gsword_ui_set_margins(controls, 8, 8, 12, 12);
     gtk_widget_add_css_class(back, "flat");
     gtk_widget_add_css_class(cancel, "flat");
     gtk_widget_add_css_class(search, "suggested-action");
@@ -1679,4 +1668,20 @@ gsword_search_page_focus(GswordSearchPage *page)
         return;
     gtk_widget_grab_focus(GTK_WIDGET(page->entry));
     gtk_editable_select_region(GTK_EDITABLE(page->entry), 0, -1);
+}
+
+void
+gsword_search_page_set_attribute_query(GswordSearchPage *page,
+                                       const gchar *level1,
+                                       const gchar *level2,
+                                       const gchar *value)
+{
+    if (!GSWORD_IS_SEARCH_PAGE(page) || level1 == NULL || level2 == NULL ||
+        value == NULL || *value == '\0')
+        return;
+    gsword_search_page_select_current(page);
+    gtk_editable_set_text(GTK_EDITABLE(page->attribute1), level1);
+    gtk_editable_set_text(GTK_EDITABLE(page->attribute2), level2);
+    gtk_editable_set_text(GTK_EDITABLE(page->entry), value);
+    run_search(page);
 }

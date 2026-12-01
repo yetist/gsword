@@ -10,6 +10,7 @@
 #include "reader-page.h"
 #include "reader-history.h"
 #include "reader-toolbar.h"
+#include "gsword-content-view.h"
 #include "reference-selection.h"
 #include "gsword-reference-chooser.h"
 
@@ -20,21 +21,31 @@ struct _GswordReaderPage {
 
     GswordReaderToolbar *toolbar;
     GswordStudyPanel *study_panel;
-    GtkTextView *view;
-    GtkWidget *scrolled;
+    GswordContentView *html_view;
+    GtkWidget *view_stack;
     GtkWidget *empty_bar;
+    GtkWidget *find_bar;
+    GtkSearchEntry *find_entry;
+    GtkLabel *find_status;
     GtkPaned *paned;
     GtkWidget *study_widget;
     GswordReferenceChooser *reference_chooser;
     GswordReferenceChooser *compact_reference_chooser;
     GswordReferenceContext reference_context;
     GswordReferenceContext compact_reference_context;
-    GtkTextTag *highlight_tag;
-    GtkTextTag *active_verse_tag;
-    GtkTextTag *range_tag;
-    GtkTextTag *spacing_tag;
     GtkPopover *context_menu;
     GtkBox *context_list_box;
+    GtkButton *context_copy_item;
+    GtkPopover *crossref_menu;
+    GtkListBox *crossref_list;
+    GtkLabel *crossref_preview;
+    GtkLabel *crossref_title;
+    GtkButton *crossref_open_button;
+    GswModule *crossref_preview_module;
+    gchar *crossref_preview_name;
+    guint crossref_idle;
+    gint crossref_x;
+    gint crossref_y;
     gboolean updating_context_list;
     gint active_verse;
     gint range_start;
@@ -50,7 +61,6 @@ struct _GswordReaderPage {
     gint study_width;
     gint paragraph_spacing;
     gint reading_width;
-    guint margin_idle;
     guint scroll_idle;
     guint compact_timeout_id;
     guint compact_idle_id;
@@ -60,11 +70,14 @@ struct _GswordReaderPage {
     gsword_page_get_window(GSWORD_PAGE(page))
 
 void gsword_reader_page_build_context_menu(GswordReaderPage *page);
+void gsword_reader_page_build_crossref_menu(GswordReaderPage *page);
+void gsword_reader_page_show_crossref_menu(GswordReaderPage *page,
+                                           gdouble x, gdouble y);
+void gsword_reader_page_show_context_menu(GswordReaderPage *page,
+                                          gdouble x, gdouble y);
 void gsword_reader_page_apply_highlights(GswordReaderPage *page);
 void gsword_reader_page_clear_range(GswordReaderPage *page);
 void gsword_reader_page_apply_range(GswordReaderPage *page);
-gboolean gsword_reader_page_verse_at_position(GtkTextView *view, gdouble x,
-                                              gdouble y, gint *verse);
 void gsword_reader_page_sync_reference_chooser(GswordReaderPage *page);
 void gsword_reader_page_update_reference_status(GswordReaderPage *page);
 
