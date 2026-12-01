@@ -75,7 +75,7 @@ RepeatedKey=Two
 | `Obsoletes` | 被本模块取代的模块 |
 | `CopyrightHolder` / `CopyrightNotes` / `CopyrightContactName` / `CopyrightContactEmail` | 版权信息 |
 | `DistributionLicense` | 分发许可 |
-| `About` | 详细说明，可能含 `\par` |
+| `About` | 详细说明，可能含 `\par` 或简单 HTML（`p`/`b`/`a` 等） |
 | `TextSource` | 文本来源 |
 | `SwordVersionDate` | 模块打包日期 |
 | `History_<version>` | 版本历史，可重复 |
