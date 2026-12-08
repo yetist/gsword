@@ -10,6 +10,7 @@ src/module-sidebar.c
 src/study-panel.c
 src/workspace-page.c
 src/workspace-pane.c
+src/reader-crossref.c
 src/reader-page.c
 src/reader-html.c
 src/reader-toolbar.c
