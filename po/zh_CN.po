@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gsword 0.5.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 19:38+0800\n"
-"PO-Revision-Date: 2026-11-06 00:00+0800\n"
+"POT-Creation-Date: 2026-12-09 10:56+0800\n"
+"PO-Revision-Date: 2026-12-09 11:00+0800\n"
 "Last-Translator: yetist\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
@@ -59,11 +59,12 @@ msgstr "注释已在研经面板中打开"
 msgid "Lexicon opened in study panel"
 msgstr "词典已在研经面板中打开"
 
-#: src/window.c:896 src/search-page.c:1464
+#: src/window.c:896 src/window-help.c:40 src/search-page.c:1464
 msgid "Search"
 msgstr "搜索"
 
-#: src/window.c:903 src/library-page.c:1369 src/preferences-dialog.c:337
+#: src/window.c:903 src/window-help.c:42 src/window-help.c:102
+#: src/library-page.c:1369 src/preferences-dialog.c:337
 msgid "Module library"
 msgstr "模块库"
 
@@ -71,9 +72,100 @@ msgstr "模块库"
 msgid "Main menu"
 msgstr "主菜单"
 
-#: src/window-services.c:159 src/search-page.c:815
+#: src/window-help.c:34 src/window-help.c:112
+msgid "Keyboard shortcuts"
+msgstr "键盘快捷键"
+
+#: src/window-help.c:41
+msgid "Focus reference"
+msgstr "定位经文"
+
+#: src/window-help.c:43 src/window-help.c:106 src/preferences-dialog.c:259
+msgid "Preferences"
+msgstr "首选项"
+
+#: src/window-help.c:44 src/search-page.c:1481 src/library-page.c:1536
+msgid "Back"
+msgstr "返回"
+
+#: src/window-help.c:45
+msgid "Forward"
+msgstr "前进"
+
+#: src/window-help.c:46
+msgid "Open current note"
+msgstr "打开当前笔记"
+
+#: src/window-help.c:47 src/today-page.c:182
+msgid "Open prayer"
+msgstr "打开祷告"
+
+#: src/window-help.c:48
+msgid "Open bookmarks"
+msgstr "打开书签"
+
+#: src/window-help.c:49
+msgid "Previous page"
+msgstr "上一页"
+
+#: src/window-help.c:50
+msgid "Next page"
+msgstr "下一页"
+
+#: src/window-help.c:51
+msgid "Toggle sidebar"
+msgstr "切换侧栏"
+
+#: src/window-help.c:52 src/reader-page.c:1484
+msgid "Find in chapter"
+msgstr "在本章查找"
+
+#: src/window-help.c:53
+msgid "Verse menu"
+msgstr "经文菜单"
+
+#: src/window-help.c:56 src/window-services.c:159 src/search-page.c:815
+#: src/library-source-dialog.c:216
 msgid "Close"
 msgstr "关闭"
+
+#: src/window-help.c:75
+msgid ""
+"A GTK4 Bible study application powered by libgsword, a GObject-based SWORD "
+"module library."
+msgstr "基于 GTK4 的研经软件，底层使用 GObject 实现的 SWORD 模块库 libgsword。"
+
+#: src/window-help.c:97
+msgid "Show study panel"
+msgstr "显示研经面板"
+
+#: src/window-help.c:98
+msgid "Comparison"
+msgstr "经文对照"
+
+#: src/window-help.c:99
+msgid "Teaching"
+msgstr "教学"
+
+#: src/window-help.c:113
+msgid "About GSword"
+msgstr "关于 GSword"
+
+#: src/window-help.c:116
+msgid "Quit"
+msgstr "退出"
+
+#: src/window-pages.c:39 src/preferences-dialog.c:264
+msgid "Reading"
+msgstr "阅读"
+
+#: src/window-pages.c:45
+msgid "Compare"
+msgstr "对照"
+
+#: src/window-pages.c:59
+msgid "Personal"
+msgstr "个人"
 
 #: src/window-services.c:264 src/window-services.c:272
 msgid "Daily Devotional"
@@ -105,6 +197,11 @@ msgid "Other"
 msgstr "其他"
 
 #: src/window-services.c:278 src/library-page.c:529
+#: src/library-module-details.c:62 src/library-module-details.c:64
+#: src/library-module-details.c:103 src/library-module-details.c:106
+#: src/library-module-details.c:109 src/library-module-details.c:113
+#: src/library-module-details.c:118 src/library-module-details.c:121
+#: src/library-module-row.c:48 src/library-module-row.c:82
 msgid "Unknown"
 msgstr "未知"
 
@@ -115,6 +212,14 @@ msgstr "该模块没有此节。"
 #: src/window-links.c:20
 msgid "Cannot open external link"
 msgstr "无法打开外部链接"
+
+#: src/verse-preview.c:31 src/verse-preview.c:69
+msgid "Hover a verse to preview it."
+msgstr "将鼠标移到经文上可预览内容。"
+
+#: src/verse-preview.c:111 src/verse-preview.c:132 src/plan-page.c:610
+msgid "Preview unavailable for this reference."
+msgstr "无法预览此引用。"
 
 #: src/search-page.c:108
 #, c-format
@@ -142,7 +247,7 @@ msgstr "索引：已建立（本次搜索使用）"
 msgid "Index: built (scan used for this search)"
 msgstr "索引：已建立（本次搜索使用扫描）"
 
-#: src/search-page.c:553
+#: src/search-page.c:553 src/reader-copy.c:20 src/reader-copy.c:115
 msgid "Copied to clipboard"
 msgstr "已复制到剪贴板"
 
@@ -162,17 +267,18 @@ msgstr "无法添加背经经文"
 msgid "Verse added to memory review"
 msgstr "经文已加入背经复习"
 
-#: src/search-page.c:686 src/notes-page.c:947 src/reader-toolbar.c:303
-#: src/collections-page.c:412
+#: src/search-page.c:686 src/notes-page.c:947 src/reader-context-menu.c:96
+#: src/reader-toolbar.c:303 src/collections-page.c:412
 msgid "Cannot add verse to list"
 msgstr "无法将经文加入列表"
 
-#: src/search-page.c:689 src/notes-page.c:961 src/reader-toolbar.c:320
-#: src/collections-page.c:417
+#: src/search-page.c:689 src/notes-page.c:961 src/reader-context-menu.c:113
+#: src/reader-toolbar.c:320 src/collections-page.c:417
 msgid "Verse added to list"
 msgstr "经文已加入列表"
 
-#: src/search-page.c:719 src/search-page.c:951 src/reader-toolbar.c:818
+#: src/search-page.c:719 src/search-page.c:951 src/reader-context-menu.c:266
+#: src/reader-toolbar.c:818
 msgid "Add to verse list"
 msgstr "加入经文列表"
 
@@ -180,7 +286,8 @@ msgstr "加入经文列表"
 msgid "Verse lists are unavailable."
 msgstr "经文列表不可用。"
 
-#: src/search-page.c:747 src/notes-page.c:992 src/reader-toolbar.c:377
+#: src/search-page.c:747 src/notes-page.c:992 src/reader-context-menu.c:188
+#: src/reader-toolbar.c:377
 msgid "No verse lists yet"
 msgstr "还没有经文列表"
 
@@ -208,7 +315,8 @@ msgstr "路径"
 msgid "Module information"
 msgstr "模块信息"
 
-#: src/search-page.c:923
+#: src/search-page.c:923 src/reader-context-menu.c:240
+#: src/reader-context-menu.c:255
 msgid "Copy verse"
 msgstr "复制本节"
 
@@ -232,7 +340,7 @@ msgstr "在对照页打开"
 msgid "Add note"
 msgstr "添加笔记"
 
-#: src/search-page.c:943 src/reader-toolbar.c:783
+#: src/search-page.c:943 src/reader-context-menu.c:259 src/reader-toolbar.c:783
 msgid "Add to prayer"
 msgstr "添加到祷告"
 
@@ -300,10 +408,11 @@ msgstr "搜索索引已删除"
 
 #: src/search-page.c:1465 src/notes-page.c:720 src/notes-page.c:1123
 #: src/notes-page.c:1177 src/library-page.c:906 src/library-page.c:1232
-#: src/library-page.c:1389 src/reader-toolbar.c:515 src/plan-page.c:547
-#: src/plan-page.c:947 src/plan-page.c:1024 src/prayer-page.c:687
-#: src/insight-page.c:575 src/bookmark-page.c:453 src/bookmark-page.c:496
-#: src/collections-page.c:718 src/collections-page.c:763
+#: src/library-page.c:1389 src/library-install-queue.c:429
+#: src/reader-toolbar.c:515 src/plan-page.c:547 src/plan-page.c:947
+#: src/plan-page.c:1024 src/prayer-page.c:687 src/insight-page.c:575
+#: src/bookmark-page.c:453 src/bookmark-page.c:496 src/collections-page.c:718
+#: src/collections-page.c:763
 msgid "Cancel"
 msgstr "取消"
 
@@ -318,10 +427,6 @@ msgstr "删除搜索索引"
 #: src/search-page.c:1480
 msgid "Recent searches"
 msgstr "最近搜索"
-
-#: src/search-page.c:1481 src/library-page.c:1536
-msgid "Back"
-msgstr "返回"
 
 #: src/search-page.c:1483
 msgid "Build search index"
@@ -500,13 +605,13 @@ msgstr "导出笔记"
 msgid "No tags yet"
 msgstr "还没有标签"
 
-#: src/notes-page.c:955 src/reader-toolbar.c:313 src/collections-page.c:242
-#: src/collections-page.c:345
+#: src/notes-page.c:955 src/reader-context-menu.c:106 src/reader-toolbar.c:313
+#: src/collections-page.c:242 src/collections-page.c:345
 msgid "Cannot remove verse from list"
 msgstr "无法从列表移除经文"
 
-#: src/notes-page.c:962 src/reader-toolbar.c:321 src/collections-page.c:248
-#: src/collections-page.c:351
+#: src/notes-page.c:962 src/reader-context-menu.c:114 src/reader-toolbar.c:321
+#: src/collections-page.c:248 src/collections-page.c:351
 msgid "Verse removed from list"
 msgstr "经文已从列表移除"
 
@@ -590,7 +695,7 @@ msgstr "Markdown 源码"
 
 #: src/notes-page.c:1392
 msgid "Split view"
-msgstr ""
+msgstr "分栏视图"
 
 #: src/notes-page.c:1393
 msgid "Preview"
@@ -598,7 +703,7 @@ msgstr "预览"
 
 #: src/notes-page.c:1397
 msgid "Markdown view mode"
-msgstr ""
+msgstr "Markdown 视图模式"
 
 #: src/notes-page.c:1404
 msgid "Tags, separated by commas"
@@ -619,6 +724,38 @@ msgstr "Markdown：**粗体**、*斜体*、# 标题、- 列表、> 引用"
 #: src/notes-page.c:1594 src/insight-page.c:696
 msgid "Insights"
 msgstr "收获"
+
+#: src/notes-editor.c:158
+msgid "Bold"
+msgstr "粗体"
+
+#: src/notes-editor.c:161
+msgid "Italic"
+msgstr "斜体"
+
+#: src/notes-editor.c:164
+msgid "Heading"
+msgstr "标题"
+
+#: src/notes-editor.c:167
+msgid "Bullet list"
+msgstr "无序列表"
+
+#: src/notes-editor.c:170
+msgid "Numbered list"
+msgstr "有序列表"
+
+#: src/notes-editor.c:173
+msgid "Quote"
+msgstr "引用"
+
+#: src/notes-editor.c:176
+msgid "Link"
+msgstr "链接"
+
+#: src/notes-editor.c:179
+msgid "Inline code"
+msgstr "行内代码"
 
 #: src/memory-page.c:111 src/memory-page.c:423
 msgid "Select a verse card"
@@ -742,6 +879,7 @@ msgid "No additional information is available."
 msgstr "暂无更多信息。"
 
 #: src/library-page.c:605 src/library-page.c:1397 src/library-page.c:1401
+#: src/library-module-row.c:110
 msgid "Installed"
 msgstr "已安装"
 
@@ -781,7 +919,7 @@ msgstr "无法移除安装源"
 msgid "Source connection OK"
 msgstr "来源连接正常"
 
-#: src/library-page.c:807
+#: src/library-page.c:807 src/library-install-queue.c:158
 msgid "No source selected"
 msgstr "未选择安装源"
 
@@ -866,7 +1004,8 @@ msgstr "全部更新"
 msgid "Retry failed"
 msgstr "搜索失败"
 
-#: src/library-page.c:1376
+#: src/library-page.c:1376 src/library-install-queue.c:98
+#: src/library-install-queue.c:279
 msgid "Pause"
 msgstr "暂停"
 
@@ -906,19 +1045,19 @@ msgstr "其他模块"
 msgid "All statuses"
 msgstr "全部状态"
 
-#: src/library-page.c:1396
+#: src/library-page.c:1396 src/library-module-row.c:103
 msgid "Not installed"
 msgstr "未安装"
 
-#: src/library-page.c:1397
+#: src/library-page.c:1397 src/library-module-row.c:105
 msgid "Update available"
 msgstr "有更新"
 
-#: src/library-page.c:1398
+#: src/library-page.c:1398 src/library-module-row.c:107
 msgid "Installed - local version is newer"
 msgstr "已安装 - 本地版本较新"
 
-#: src/library-page.c:1399
+#: src/library-page.c:1399 src/library-module-row.c:109
 msgid "Installed - up to date"
 msgstr "已安装 - 已是最新"
 
@@ -986,7 +1125,7 @@ msgstr "还没有安装模块。"
 msgid "Install / Update"
 msgstr "安装 / 更新"
 
-#: src/library-page.c:1696
+#: src/library-page.c:1696 src/library-install-queue.c:430
 msgid "Remove"
 msgstr "移除"
 
@@ -1034,6 +1173,307 @@ msgstr "模块"
 msgid "Module details"
 msgstr "模块详情"
 
+#: src/library-install-queue.c:54
+msgid "Cannot refresh remote modules"
+msgstr "无法刷新远程模块"
+
+#: src/library-install-queue.c:56
+msgid "Remote module list refreshed"
+msgstr "远程模块列表已刷新"
+
+#: src/library-install-queue.c:98 src/library-install-queue.c:284
+msgid "Resume"
+msgstr "继续"
+
+#: src/library-install-queue.c:126
+msgid "Updates finished with errors"
+msgstr "更新完成，但有错误"
+
+#: src/library-install-queue.c:127
+msgid "All updates complete"
+msgstr "全部更新完成"
+
+#: src/library-install-queue.c:142
+msgid "Updating modules..."
+msgstr "正在更新模块…"
+
+#: src/library-install-queue.c:177
+msgid "No updates available"
+msgstr "没有可用更新"
+
+#: src/library-install-queue.c:207
+msgid "Cannot check disk space"
+msgstr "无法检查磁盘空间"
+
+#: src/library-install-queue.c:219 src/library-install-queue.c:222
+msgid "Not enough disk space"
+msgstr "磁盘空间不足"
+
+#: src/library-install-queue.c:224
+#, c-format
+msgid "This module needs %s, but only %s is available."
+msgstr "此模块需要 %s，但仅有 %s 可用。"
+
+#: src/library-install-queue.c:280
+msgid "Resuming updates"
+msgstr "继续更新"
+
+#: src/library-install-queue.c:285
+msgid "Pausing after current module..."
+msgstr "将在当前模块完成后暂停…"
+
+#: src/library-install-queue.c:317
+msgid "Installing module..."
+msgstr "正在安装模块…"
+
+#: src/library-install-queue.c:340
+msgid "Module install failed"
+msgstr "模块安装失败"
+
+#: src/library-install-queue.c:366
+msgid "Updates paused"
+msgstr "更新已暂停"
+
+#: src/library-install-queue.c:373
+#, c-format
+msgid "Installed module %s"
+msgstr "已安装模块 %s"
+
+#: src/library-install-queue.c:395
+msgid "Removing module..."
+msgstr "正在删除模块…"
+
+#: src/library-install-queue.c:423
+msgid "Remove module?"
+msgstr "删除模块？"
+
+#: src/library-install-queue.c:426
+#, c-format
+msgid "Remove “%s” from your module library? This cannot be undone."
+msgstr "从模块库中删除“%s”？此操作无法撤销。"
+
+#: src/library-install-queue.c:450
+msgid "Module removal failed"
+msgstr "模块删除失败"
+
+#: src/library-install-queue.c:452
+msgid "Module removed"
+msgstr "模块已删除"
+
+#: src/library-install-queue.c:481
+msgid "Cancelling..."
+msgstr "正在取消…"
+
+#: src/library-install-queue.c:498
+msgid "Installing..."
+msgstr "正在安装…"
+
+#: src/library-install-queue.c:519 src/library-install-queue.c:523
+msgid "Downloading"
+msgstr "下载中"
+
+#: src/library-install-queue.c:519 src/library-install-queue.c:523
+msgid "bytes"
+msgstr "字节"
+
+#: src/library-module-details.c:61
+#, c-format
+msgid ""
+"Type: %s\n"
+"Language: %s\n"
+"Version: %s\n"
+"Size: %s\n"
+"Source: %s\n"
+"License: %s"
+msgstr ""
+"类型：%s\n"
+"语言：%s\n"
+"版本：%s\n"
+"大小：%s\n"
+"来源：%s\n"
+"许可证：%s"
+
+#: src/library-module-details.c:65 src/library-module-details.c:133
+#: src/library-module-details.c:135
+msgid "Not specified"
+msgstr "未指定"
+
+#: src/library-module-details.c:79
+msgid "⚠ This module may not be readable by this version of gsword."
+msgstr "⚠ 当前版本可能无法读取此模块。"
+
+#: src/library-module-details.c:81
+#, c-format
+msgid "Requires: %s"
+msgstr "依赖：%s"
+
+#: src/library-module-details.c:84
+#, c-format
+msgid "Conflicts: %s"
+msgstr "冲突：%s"
+
+#: src/library-module-details.c:89
+msgid "⚠ This module is encrypted and may require unlocking."
+msgstr "⚠ 此模块已加密，可能需要解锁。"
+
+#: src/library-module-details.c:102
+#, c-format
+msgid "Driver: %s\n"
+msgstr "驱动：%s\n"
+
+#: src/library-module-details.c:105
+#, c-format
+msgid "Encoding: %s\n"
+msgstr "编码：%s\n"
+
+#: src/library-module-details.c:108
+#, c-format
+msgid "Versification: %s\n"
+msgstr "章节体系：%s\n"
+
+#: src/library-module-details.c:112
+#, c-format
+msgid "Minimum SWORD version: %s\n"
+msgstr "最低 SWORD 版本：%s\n"
+
+#: src/library-module-details.c:115
+#, c-format
+msgid "Module ID: %s\n"
+msgstr "模块 ID：%s\n"
+
+#: src/library-module-details.c:117
+#, c-format
+msgid "Config file: %s\n"
+msgstr "配置文件：%s\n"
+
+#: src/library-module-details.c:120
+#, c-format
+msgid "Data path: %s"
+msgstr "数据路径：%s"
+
+#: src/library-module-details.c:132
+#, c-format
+msgid ""
+"License: %s\n"
+"\n"
+"Copyright: %s"
+msgstr ""
+"许可证：%s\n"
+"\n"
+"版权：%s"
+
+#: src/library-module-row.c:50
+msgid "Chinese"
+msgstr "中文"
+
+#: src/library-module-row.c:52
+msgid "English"
+msgstr "英文"
+
+#: src/library-module-row.c:54
+msgid "German"
+msgstr "德文"
+
+#: src/library-module-row.c:56
+msgid "French"
+msgstr "法文"
+
+#: src/library-module-row.c:58
+msgid "Spanish"
+msgstr "西班牙文"
+
+#: src/library-module-row.c:60
+msgid "Portuguese"
+msgstr "葡萄牙文"
+
+#: src/library-module-row.c:62
+msgid "Russian"
+msgstr "俄文"
+
+#: src/library-module-row.c:64
+msgid "Korean"
+msgstr "韩文"
+
+#: src/library-module-row.c:66
+msgid "Japanese"
+msgstr "日文"
+
+#: src/library-module-row.c:68
+msgid "Polish"
+msgstr "波兰文"
+
+#: src/library-module-row.c:70
+msgid "Ukrainian"
+msgstr "乌克兰文"
+
+#: src/library-module-row.c:72
+msgid "Arabic"
+msgstr "阿拉伯文"
+
+#: src/library-source-dialog.c:49
+msgid "Enter a source name and host"
+msgstr "请输入来源名称和主机"
+
+#: src/library-source-dialog.c:56
+msgid "Invalid source settings"
+msgstr "安装源设置无效"
+
+#: src/library-source-dialog.c:60
+msgid "Cannot add source"
+msgstr "无法添加安装源"
+
+#: src/library-source-dialog.c:65 src/library-source-dialog.c:94
+msgid "Cannot save source"
+msgstr "无法保存安装源"
+
+#: src/library-source-dialog.c:71
+msgid "Source added"
+msgstr "安装源已添加"
+
+#: src/library-source-dialog.c:90
+msgid "Cannot remove source"
+msgstr "无法移除安装源"
+
+#: src/library-source-dialog.c:98
+msgid "Source removed"
+msgstr "安装源已移除"
+
+#: src/library-source-dialog.c:127
+msgid "Installation sources"
+msgstr "安装源"
+
+#: src/library-source-dialog.c:132
+msgid "Configured sources"
+msgstr "已配置的来源"
+
+#: src/library-source-dialog.c:136
+msgid "No sources configured."
+msgstr "尚未配置安装源。"
+
+#: src/library-source-dialog.c:175 src/library-source-dialog.c:201
+msgid "Add source"
+msgstr "添加来源"
+
+#: src/library-source-dialog.c:179
+msgid "Source name"
+msgstr "来源名称"
+
+#: src/library-source-dialog.c:181
+msgid "Host"
+msgstr "主机"
+
+#: src/library-source-dialog.c:184
+msgid "Module directory"
+msgstr "模块目录"
+
+#: src/library-source-dialog.c:189
+msgid "Username (optional)"
+msgstr "用户名（可选）"
+
+#: src/library-source-dialog.c:192
+msgid "Password (optional)"
+msgstr "密码（可选）"
+
 #: src/module-sidebar.c:72 src/module-sidebar.c:110
 msgid "User"
 msgstr "用户"
@@ -1057,7 +1497,7 @@ msgstr "安装、更新或移除模块"
 
 #: src/study-panel.c:232
 msgid "Original text copied"
-msgstr ""
+msgstr "原文已复制"
 
 #: src/study-panel.c:1033 src/workspace-pane.c:971
 msgid "Follow"
@@ -1071,7 +1511,7 @@ msgstr "查询"
 msgid "Strong's numbers in this verse"
 msgstr "本节的 Strong 编号"
 
-#: src/study-panel.c:1108 src/study-panel.c:1305
+#: src/study-panel.c:1108 src/study-panel.c:1305 src/study-original.c:354
 msgid "Lexicon"
 msgstr "词典"
 
@@ -1093,7 +1533,7 @@ msgstr "复制词典条目"
 
 #: src/study-panel.c:1151
 msgid "Open original-language text"
-msgstr ""
+msgstr "打开原文"
 
 #: src/study-panel.c:1174
 msgid "Strong's / dictionary key"
@@ -1103,25 +1543,81 @@ msgstr "Strong 编号 / 词典键"
 msgid "Lexicon history"
 msgstr "词典历史"
 
-#: src/study-panel.c:1237
+#: src/study-panel.c:1237 src/study-original.c:568
 msgid "Original text"
-msgstr ""
+msgstr "原文"
 
 #: src/study-panel.c:1241
 msgid "Interlinear"
-msgstr ""
+msgstr "逐词对照"
 
 #: src/study-panel.c:1249
 msgid "Copy original text"
-msgstr ""
+msgstr "复制原文"
 
-#: src/study-panel.c:1301 src/reader-html.c:346
+#: src/study-panel.c:1301 src/study-commentary.c:32 src/reader-html.c:346
 msgid "Commentary"
 msgstr "注释"
 
-#: src/study-panel.c:1308
+#: src/study-panel.c:1308 src/study-original.c:347
 msgid "Original"
-msgstr ""
+msgstr "原文"
+
+#: src/study-commentary.c:65 src/workspace-pane.c:525
+msgid "No commentary for this verse."
+msgstr "本节没有注释。"
+
+#: src/study-commentary.c:72
+msgid "No commentary module is installed."
+msgstr "未安装注释模块。"
+
+#: src/study-lexicon.c:564
+msgid "No history"
+msgstr "无历史记录"
+
+#: src/study-lexicon.c:659
+msgid "Lexicon entry copied"
+msgstr "词典条目已复制"
+
+#: src/study-lexicon.c:690
+msgid "No lexicon module is installed."
+msgstr "未安装词典模块。"
+
+#: src/study-lexicon.c:730
+msgid "No entry for this lexicon key."
+msgstr "此词典键没有条目。"
+
+#: src/study-original.c:349
+msgid "Strong's"
+msgstr "Strong 原文"
+
+#: src/study-original.c:351
+msgid "Morphology"
+msgstr "形态"
+
+#: src/study-original.c:358
+msgid "Translation"
+msgstr "译文"
+
+#: src/study-original.c:494
+msgid "Full translation"
+msgstr "完整译文"
+
+#: src/study-original.c:542
+msgid "No original-language Bible module is installed."
+msgstr "未安装原文圣经模块。"
+
+#: src/study-original.c:559
+msgid "This verse is not available in the original-language module."
+msgstr "本节在原文模块中不可用。"
+
+#: src/study-original.c:581
+msgid "No word-level data for this verse."
+msgstr "本节没有逐词数据。"
+
+#: src/study-original.c:600
+msgid "No original text for this verse."
+msgstr "本节没有原文数据。"
 
 #: src/workspace-page.c:250 src/workspace-page.c:819
 msgid "At most four comparison panes are supported"
@@ -1211,10 +1707,6 @@ msgstr "高亮文本不一致的经节"
 msgid "No module selected."
 msgstr "未选择模块。"
 
-#: src/workspace-pane.c:525
-msgid "No commentary for this verse."
-msgstr "本节没有注释。"
-
 #: src/workspace-pane.c:526
 msgid "No content for this reference."
 msgstr "此引用没有内容。"
@@ -1268,6 +1760,32 @@ msgstr "交叉引用"
 msgid "Open reference"
 msgstr "打开引用"
 
+#: src/reader-context-menu.c:155 src/reader-toolbar.c:344
+msgid "Open a verse first"
+msgstr "请先打开经文"
+
+#: src/reader-context-menu.c:198 src/collections-page.c:822
+#: src/collections-page.c:896
+msgid "Verse lists"
+msgstr "经文列表"
+
+#: src/reader-context-menu.c:240
+msgid "Copy range"
+msgstr "复制范围"
+
+#: src/reader-context-menu.c:256
+msgid "Open note"
+msgstr "打开笔记"
+
+#: src/reader-context-menu.c:258
+msgid "Toggle highlight"
+msgstr "切换高亮"
+
+#: src/reader-context-menu.c:263 src/reader-toolbar.c:490
+#: src/reader-toolbar.c:784
+msgid "Add bookmark"
+msgstr "添加书签"
+
 #: src/reader-page.c:454
 msgid ""
 "No modules found.\n"
@@ -1313,15 +1831,11 @@ msgstr "没有匹配项"
 #: src/reader-page.c:1262
 #, c-format
 msgid "%u matches"
-msgstr ""
+msgstr "匹配 %u 处"
 
 #: src/reader-page.c:1443
 msgid "No Bible text module is installed."
 msgstr "未安装圣经文本模块。"
-
-#: src/reader-page.c:1484
-msgid "Find in chapter"
-msgstr "在本章查找"
 
 #: src/reader-page.c:1492
 msgid "Previous match"
@@ -1333,7 +1847,7 @@ msgstr "下一个匹配"
 
 #: src/reader-page.c:1494
 msgid "Close find bar"
-msgstr ""
+msgstr "关闭查找栏"
 
 #: src/reader-html.c:348
 msgid "Open commentary"
@@ -1373,10 +1887,6 @@ msgstr "无法从星标收藏移除经文"
 msgid "Verse removed from favorites"
 msgstr "经文已从星标收藏移除"
 
-#: src/reader-toolbar.c:344
-msgid "Open a verse first"
-msgstr "请先打开经文"
-
 #: src/reader-toolbar.c:454 src/bookmark-page.c:367
 msgid "Cannot add bookmark"
 msgstr "无法添加书签"
@@ -1384,10 +1894,6 @@ msgstr "无法添加书签"
 #: src/reader-toolbar.c:458 src/bookmark-page.c:370
 msgid "Bookmark added"
 msgstr "书签已添加"
-
-#: src/reader-toolbar.c:490 src/reader-toolbar.c:784
-msgid "Add bookmark"
-msgstr "添加书签"
 
 #: src/reader-toolbar.c:497 src/bookmark-page.c:440
 msgid "Bookmark title"
@@ -1463,11 +1969,11 @@ msgstr "阅读外观"
 
 #: src/reader-toolbar.c:982
 msgid "Show Strong's numbers"
-msgstr ""
+msgstr "显示 Strong 编号"
 
 #: src/reader-toolbar.c:995
 msgid "Show section headings"
-msgstr ""
+msgstr "显示章节标题"
 
 #: src/reader-toolbar.c:1008 src/preferences-dialog.c:270
 msgid "Font size"
@@ -1508,14 +2014,6 @@ msgstr "重启 gsword 后使用所选模块库"
 #: src/preferences-dialog.c:203
 msgid "Choose module library"
 msgstr "选择模块库"
-
-#: src/preferences-dialog.c:259
-msgid "Preferences"
-msgstr "首选项"
-
-#: src/preferences-dialog.c:264
-msgid "Reading"
-msgstr "阅读"
 
 #: src/preferences-dialog.c:266
 msgid "Reading appearance is applied immediately."
@@ -1698,10 +2196,6 @@ msgstr "无法复制计划"
 #: src/plan-page.c:584
 msgid "Reading plan duplicated"
 msgstr "阅读计划已复制"
-
-#: src/plan-page.c:610
-msgid "Preview unavailable for this reference."
-msgstr "无法预览此起始经文。"
 
 #: src/plan-page.c:616
 #, c-format
@@ -1927,10 +2421,6 @@ msgstr "今日灵修"
 #: src/today-page.c:178
 msgid "Open devotion"
 msgstr "打开灵修"
-
-#: src/today-page.c:182
-msgid "Open prayer"
-msgstr "打开祷告"
 
 #: src/today-page.c:186
 msgid "Memory review"
@@ -2353,10 +2843,6 @@ msgstr "删除经文列表"
 msgid "Delete “%s” and all its verses?"
 msgstr "删除“%s”及其所有经文？"
 
-#: src/collections-page.c:822 src/collections-page.c:896
-msgid "Verse lists"
-msgstr "经文列表"
-
 #: src/collections-page.c:825
 msgid "Add list"
 msgstr "添加列表"
@@ -2618,54 +3104,6 @@ msgstr "第 %d 节超出范围"
 msgid "Unknown versification"
 msgstr "未知章节体系"
 
-#~ msgid "Keyboard shortcuts"
-#~ msgstr "键盘快捷键"
-
-#~ msgid "Forward"
-#~ msgstr "前进"
-
-#~ msgid "Open current note"
-#~ msgstr "打开当前笔记"
-
-#~ msgid "Open bookmarks"
-#~ msgstr "打开书签"
-
-#~ msgid "Previous page"
-#~ msgstr "上一页"
-
-#~ msgid "Next page"
-#~ msgstr "下一页"
-
-#~ msgid "Toggle sidebar"
-#~ msgstr "隐藏模块侧栏"
-
-#~ msgid ""
-#~ "A GTK4 Bible study application powered by libgsword, a GObject-based "
-#~ "SWORD module library."
-#~ msgstr ""
-#~ "基于 GTK4 的研经软件，底层使用 GObject 实现的 SWORD 模块库 libgsword。"
-
-#~ msgid "Show study panel"
-#~ msgstr "显示研经面板"
-
-#~ msgid "Comparison"
-#~ msgstr "经文对照"
-
-#~ msgid "Teaching"
-#~ msgstr "教学"
-
-#~ msgid "About GSword"
-#~ msgstr "关于 GSword"
-
-#~ msgid "Quit"
-#~ msgstr "退出"
-
-#~ msgid "Compare"
-#~ msgstr "对照"
-
-#~ msgid "Personal"
-#~ msgstr "个人"
-
 #~ msgid "Select a verse list"
 #~ msgstr "选择经文列表"
 
@@ -2681,286 +3119,11 @@ msgstr "未知章节体系"
 #~ msgid "New list"
 #~ msgstr "新列表"
 
-#~ msgid "Bold"
-#~ msgstr "粗体"
-
-#~ msgid "Italic"
-#~ msgstr "斜体"
-
-#~ msgid "Heading"
-#~ msgstr "标题"
-
-#~ msgid "Bullet list"
-#~ msgstr "无序列表"
-
-#~ msgid "Numbered list"
-#~ msgstr "有序列表"
-
-#~ msgid "Quote"
-#~ msgstr "引用"
-
-#~ msgid "Link"
-#~ msgstr "链接"
-
-#~ msgid "Inline code"
-#~ msgstr "行内代码"
-
-#~ msgid "Chinese"
-#~ msgstr "中文"
-
-#~ msgid "English"
-#~ msgstr "英文"
-
-#~ msgid "German"
-#~ msgstr "德文"
-
-#~ msgid "French"
-#~ msgstr "法文"
-
-#~ msgid "Spanish"
-#~ msgstr "西班牙文"
-
-#~ msgid "Portuguese"
-#~ msgstr "葡萄牙文"
-
-#~ msgid "Russian"
-#~ msgstr "俄文"
-
-#~ msgid "Korean"
-#~ msgstr "韩文"
-
-#~ msgid "Japanese"
-#~ msgstr "日文"
-
-#~ msgid "Polish"
-#~ msgstr "波兰文"
-
-#~ msgid "Ukrainian"
-#~ msgstr "乌克兰文"
-
-#~ msgid "Arabic"
-#~ msgstr "阿拉伯文"
-
-#, c-format
-#~ msgid ""
-#~ "Type: %s\n"
-#~ "Language: %s\n"
-#~ "Version: %s\n"
-#~ "Size: %s\n"
-#~ "Source: %s\n"
-#~ "License: %s"
-#~ msgstr ""
-#~ "类型：%s\n"
-#~ "语言：%s\n"
-#~ "版本：%s\n"
-#~ "大小：%s\n"
-#~ "来源：%s\n"
-#~ "许可证：%s"
-
-#~ msgid "Not specified"
-#~ msgstr "未指定"
-
-#~ msgid "⚠ This module may not be readable by this version of gsword."
-#~ msgstr "⚠ 当前版本可能无法读取此模块。"
-
-#, c-format
-#~ msgid "Requires: %s"
-#~ msgstr "依赖：%s"
-
-#, c-format
-#~ msgid "Conflicts: %s"
-#~ msgstr "冲突：%s"
-
-#~ msgid "⚠ This module is encrypted and may require unlocking."
-#~ msgstr "⚠ 此模块已加密，可能需要解锁。"
-
-#, c-format
-#~ msgid "Driver: %s\n"
-#~ msgstr "驱动：%s\n"
-
-#, c-format
-#~ msgid "Encoding: %s\n"
-#~ msgstr "编码：%s\n"
-
-#, c-format
-#~ msgid "Versification: %s\n"
-#~ msgstr "章节体系：%s\n"
-
-#, c-format
-#~ msgid "Minimum SWORD version: %s\n"
-#~ msgstr "最低 SWORD 版本：%s\n"
-
-#, c-format
-#~ msgid "Module ID: %s\n"
-#~ msgstr "模块 ID：%s\n"
-
-#, c-format
-#~ msgid "Config file: %s\n"
-#~ msgstr "配置文件：%s\n"
-
-#, c-format
-#~ msgid "Data path: %s"
-#~ msgstr "数据路径：%s"
-
-#, c-format
-#~ msgid ""
-#~ "License: %s\n"
-#~ "\n"
-#~ "Copyright: %s"
-#~ msgstr ""
-#~ "许可证：%s\n"
-#~ "\n"
-#~ "版权：%s"
-
-#~ msgid "Enter a source name and host"
-#~ msgstr "请输入来源名称和主机"
-
-#~ msgid "Invalid source settings"
-#~ msgstr "安装源设置无效"
-
-#~ msgid "Cannot add source"
-#~ msgstr "无法添加安装源"
-
-#~ msgid "Cannot save source"
-#~ msgstr "无法保存安装源"
-
-#~ msgid "Source added"
-#~ msgstr "安装源已添加"
-
-#~ msgid "Cannot remove source"
-#~ msgstr "无法移除安装源"
-
-#~ msgid "Source removed"
-#~ msgstr "安装源已移除"
-
-#~ msgid "Installation sources"
-#~ msgstr "安装源"
-
-#~ msgid "Configured sources"
-#~ msgstr "已配置的来源"
-
-#~ msgid "No sources configured."
-#~ msgstr "尚未配置安装源。"
-
-#~ msgid "Add source"
-#~ msgstr "添加来源"
-
-#~ msgid "Source name"
-#~ msgstr "来源名称"
-
-#~ msgid "Host"
-#~ msgstr "主机"
-
-#~ msgid "Module directory"
-#~ msgstr "模块目录"
-
-#~ msgid "Username (optional)"
-#~ msgstr "用户名（可选）"
-
-#~ msgid "Password (optional)"
-#~ msgstr "密码（可选）"
-
-#~ msgid "Cannot refresh remote modules"
-#~ msgstr "无法刷新远程模块"
-
-#~ msgid "Remote module list refreshed"
-#~ msgstr "远程模块列表已刷新"
-
-#~ msgid "Resume"
-#~ msgstr "继续"
-
-#~ msgid "Updates finished with errors"
-#~ msgstr "更新完成，但有错误"
-
-#~ msgid "All updates complete"
-#~ msgstr "全部更新完成"
-
-#~ msgid "Updating modules..."
-#~ msgstr "正在更新模块…"
-
-#~ msgid "No updates available"
-#~ msgstr "没有可用更新"
-
-#~ msgid "Cannot check disk space"
-#~ msgstr "无法检查磁盘空间"
-
-#~ msgid "Not enough disk space"
-#~ msgstr "磁盘空间不足"
-
-#, c-format
-#~ msgid "This module needs %s, but only %s is available."
-#~ msgstr "此模块需要 %s，但仅有 %s 可用。"
-
-#~ msgid "Resuming updates"
-#~ msgstr "阅读计划已更新"
-
-#~ msgid "Pausing after current module..."
-#~ msgstr "将在当前模块完成后暂停…"
-
-#~ msgid "Installing module..."
-#~ msgstr "正在安装模块..."
-
-#~ msgid "Module install failed"
-#~ msgstr "模块安装失败"
-
-#~ msgid "Updates paused"
-#~ msgstr "更新队列"
-
-#, c-format
-#~ msgid "Installed module %s"
-#~ msgstr "已安装模块 %s"
-
-#~ msgid "Removing module..."
-#~ msgstr "正在删除模块..."
-
-#~ msgid "Remove module?"
-#~ msgstr "删除模块？"
-
-#, c-format
-#~ msgid "Remove “%s” from your module library? This cannot be undone."
-#~ msgstr "从模块库中删除“%s”？此操作无法撤销。"
-
-#~ msgid "Module removal failed"
-#~ msgstr "模块删除失败"
-
-#~ msgid "Module removed"
-#~ msgstr "模块已删除"
-
-#~ msgid "Cancelling..."
-#~ msgstr "正在取消..."
-
-#~ msgid "Installing..."
-#~ msgstr "正在安装..."
-
-#~ msgid "Downloading"
-#~ msgstr "下载中"
-
-#~ msgid "bytes"
-#~ msgstr "字节"
-
-#~ msgid "No commentary module is installed."
-#~ msgstr "未安装注释模块。"
-
 #~ msgid "No cross-references for this verse."
 #~ msgstr "本节没有交叉引用。"
 
-#~ msgid "No lexicon module is installed."
-#~ msgstr "未安装词典模块。"
-
 #~ msgid "Cannot look up lexicon entry"
 #~ msgstr "无法查询词典条目"
-
-#~ msgid "Strong's"
-#~ msgstr "Strong 原文"
-
-#~ msgid "Open note"
-#~ msgstr "打开笔记"
-
-#~ msgid "Toggle highlight"
-#~ msgstr "切换高亮"
-
-#~ msgid "Hover a verse to preview it."
-#~ msgstr "将鼠标移到经文上可预览内容。"
 
 #~ msgid "Enter a plan name and start reference"
 #~ msgstr "请输入计划名称和起始经文"

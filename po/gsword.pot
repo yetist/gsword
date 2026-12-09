@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gsword\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-08 19:38+0800\n"
+"POT-Creation-Date: 2026-12-09 10:56+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -62,11 +62,12 @@ msgstr ""
 msgid "Lexicon opened in study panel"
 msgstr ""
 
-#: src/window.c:896 src/search-page.c:1464
+#: src/window.c:896 src/window-help.c:40 src/search-page.c:1464
 msgid "Search"
 msgstr ""
 
-#: src/window.c:903 src/library-page.c:1369 src/preferences-dialog.c:337
+#: src/window.c:903 src/window-help.c:42 src/window-help.c:102
+#: src/library-page.c:1369 src/preferences-dialog.c:337
 msgid "Module library"
 msgstr ""
 
@@ -74,8 +75,99 @@ msgstr ""
 msgid "Main menu"
 msgstr ""
 
-#: src/window-services.c:159 src/search-page.c:815
+#: src/window-help.c:34 src/window-help.c:112
+msgid "Keyboard shortcuts"
+msgstr ""
+
+#: src/window-help.c:41
+msgid "Focus reference"
+msgstr ""
+
+#: src/window-help.c:43 src/window-help.c:106 src/preferences-dialog.c:259
+msgid "Preferences"
+msgstr ""
+
+#: src/window-help.c:44 src/search-page.c:1481 src/library-page.c:1536
+msgid "Back"
+msgstr ""
+
+#: src/window-help.c:45
+msgid "Forward"
+msgstr ""
+
+#: src/window-help.c:46
+msgid "Open current note"
+msgstr ""
+
+#: src/window-help.c:47 src/today-page.c:182
+msgid "Open prayer"
+msgstr ""
+
+#: src/window-help.c:48
+msgid "Open bookmarks"
+msgstr ""
+
+#: src/window-help.c:49
+msgid "Previous page"
+msgstr ""
+
+#: src/window-help.c:50
+msgid "Next page"
+msgstr ""
+
+#: src/window-help.c:51
+msgid "Toggle sidebar"
+msgstr ""
+
+#: src/window-help.c:52 src/reader-page.c:1484
+msgid "Find in chapter"
+msgstr ""
+
+#: src/window-help.c:53
+msgid "Verse menu"
+msgstr ""
+
+#: src/window-help.c:56 src/window-services.c:159 src/search-page.c:815
+#: src/library-source-dialog.c:216
 msgid "Close"
+msgstr ""
+
+#: src/window-help.c:75
+msgid ""
+"A GTK4 Bible study application powered by libgsword, a GObject-based SWORD "
+"module library."
+msgstr ""
+
+#: src/window-help.c:97
+msgid "Show study panel"
+msgstr ""
+
+#: src/window-help.c:98
+msgid "Comparison"
+msgstr ""
+
+#: src/window-help.c:99
+msgid "Teaching"
+msgstr ""
+
+#: src/window-help.c:113
+msgid "About GSword"
+msgstr ""
+
+#: src/window-help.c:116
+msgid "Quit"
+msgstr ""
+
+#: src/window-pages.c:39 src/preferences-dialog.c:264
+msgid "Reading"
+msgstr ""
+
+#: src/window-pages.c:45
+msgid "Compare"
+msgstr ""
+
+#: src/window-pages.c:59
+msgid "Personal"
 msgstr ""
 
 #: src/window-services.c:264 src/window-services.c:272
@@ -108,6 +200,11 @@ msgid "Other"
 msgstr ""
 
 #: src/window-services.c:278 src/library-page.c:529
+#: src/library-module-details.c:62 src/library-module-details.c:64
+#: src/library-module-details.c:103 src/library-module-details.c:106
+#: src/library-module-details.c:109 src/library-module-details.c:113
+#: src/library-module-details.c:118 src/library-module-details.c:121
+#: src/library-module-row.c:48 src/library-module-row.c:82
 msgid "Unknown"
 msgstr ""
 
@@ -117,6 +214,14 @@ msgstr ""
 
 #: src/window-links.c:20
 msgid "Cannot open external link"
+msgstr ""
+
+#: src/verse-preview.c:31 src/verse-preview.c:69
+msgid "Hover a verse to preview it."
+msgstr ""
+
+#: src/verse-preview.c:111 src/verse-preview.c:132 src/plan-page.c:610
+msgid "Preview unavailable for this reference."
 msgstr ""
 
 #: src/search-page.c:108
@@ -145,7 +250,7 @@ msgstr ""
 msgid "Index: built (scan used for this search)"
 msgstr ""
 
-#: src/search-page.c:553
+#: src/search-page.c:553 src/reader-copy.c:20 src/reader-copy.c:115
 msgid "Copied to clipboard"
 msgstr ""
 
@@ -165,17 +270,18 @@ msgstr ""
 msgid "Verse added to memory review"
 msgstr ""
 
-#: src/search-page.c:686 src/notes-page.c:947 src/reader-toolbar.c:303
-#: src/collections-page.c:412
+#: src/search-page.c:686 src/notes-page.c:947 src/reader-context-menu.c:96
+#: src/reader-toolbar.c:303 src/collections-page.c:412
 msgid "Cannot add verse to list"
 msgstr ""
 
-#: src/search-page.c:689 src/notes-page.c:961 src/reader-toolbar.c:320
-#: src/collections-page.c:417
+#: src/search-page.c:689 src/notes-page.c:961 src/reader-context-menu.c:113
+#: src/reader-toolbar.c:320 src/collections-page.c:417
 msgid "Verse added to list"
 msgstr ""
 
-#: src/search-page.c:719 src/search-page.c:951 src/reader-toolbar.c:818
+#: src/search-page.c:719 src/search-page.c:951 src/reader-context-menu.c:266
+#: src/reader-toolbar.c:818
 msgid "Add to verse list"
 msgstr ""
 
@@ -183,7 +289,8 @@ msgstr ""
 msgid "Verse lists are unavailable."
 msgstr ""
 
-#: src/search-page.c:747 src/notes-page.c:992 src/reader-toolbar.c:377
+#: src/search-page.c:747 src/notes-page.c:992 src/reader-context-menu.c:188
+#: src/reader-toolbar.c:377
 msgid "No verse lists yet"
 msgstr ""
 
@@ -211,7 +318,8 @@ msgstr ""
 msgid "Module information"
 msgstr ""
 
-#: src/search-page.c:923
+#: src/search-page.c:923 src/reader-context-menu.c:240
+#: src/reader-context-menu.c:255
 msgid "Copy verse"
 msgstr ""
 
@@ -235,7 +343,7 @@ msgstr ""
 msgid "Add note"
 msgstr ""
 
-#: src/search-page.c:943 src/reader-toolbar.c:783
+#: src/search-page.c:943 src/reader-context-menu.c:259 src/reader-toolbar.c:783
 msgid "Add to prayer"
 msgstr ""
 
@@ -303,10 +411,11 @@ msgstr ""
 
 #: src/search-page.c:1465 src/notes-page.c:720 src/notes-page.c:1123
 #: src/notes-page.c:1177 src/library-page.c:906 src/library-page.c:1232
-#: src/library-page.c:1389 src/reader-toolbar.c:515 src/plan-page.c:547
-#: src/plan-page.c:947 src/plan-page.c:1024 src/prayer-page.c:687
-#: src/insight-page.c:575 src/bookmark-page.c:453 src/bookmark-page.c:496
-#: src/collections-page.c:718 src/collections-page.c:763
+#: src/library-page.c:1389 src/library-install-queue.c:429
+#: src/reader-toolbar.c:515 src/plan-page.c:547 src/plan-page.c:947
+#: src/plan-page.c:1024 src/prayer-page.c:687 src/insight-page.c:575
+#: src/bookmark-page.c:453 src/bookmark-page.c:496 src/collections-page.c:718
+#: src/collections-page.c:763
 msgid "Cancel"
 msgstr ""
 
@@ -320,10 +429,6 @@ msgstr ""
 
 #: src/search-page.c:1480
 msgid "Recent searches"
-msgstr ""
-
-#: src/search-page.c:1481 src/library-page.c:1536
-msgid "Back"
 msgstr ""
 
 #: src/search-page.c:1483
@@ -503,13 +608,13 @@ msgstr ""
 msgid "No tags yet"
 msgstr ""
 
-#: src/notes-page.c:955 src/reader-toolbar.c:313 src/collections-page.c:242
-#: src/collections-page.c:345
+#: src/notes-page.c:955 src/reader-context-menu.c:106 src/reader-toolbar.c:313
+#: src/collections-page.c:242 src/collections-page.c:345
 msgid "Cannot remove verse from list"
 msgstr ""
 
-#: src/notes-page.c:962 src/reader-toolbar.c:321 src/collections-page.c:248
-#: src/collections-page.c:351
+#: src/notes-page.c:962 src/reader-context-menu.c:114 src/reader-toolbar.c:321
+#: src/collections-page.c:248 src/collections-page.c:351
 msgid "Verse removed from list"
 msgstr ""
 
@@ -621,6 +726,38 @@ msgstr ""
 
 #: src/notes-page.c:1594 src/insight-page.c:696
 msgid "Insights"
+msgstr ""
+
+#: src/notes-editor.c:158
+msgid "Bold"
+msgstr ""
+
+#: src/notes-editor.c:161
+msgid "Italic"
+msgstr ""
+
+#: src/notes-editor.c:164
+msgid "Heading"
+msgstr ""
+
+#: src/notes-editor.c:167
+msgid "Bullet list"
+msgstr ""
+
+#: src/notes-editor.c:170
+msgid "Numbered list"
+msgstr ""
+
+#: src/notes-editor.c:173
+msgid "Quote"
+msgstr ""
+
+#: src/notes-editor.c:176
+msgid "Link"
+msgstr ""
+
+#: src/notes-editor.c:179
+msgid "Inline code"
 msgstr ""
 
 #: src/memory-page.c:111 src/memory-page.c:423
@@ -743,6 +880,7 @@ msgid "No additional information is available."
 msgstr ""
 
 #: src/library-page.c:605 src/library-page.c:1397 src/library-page.c:1401
+#: src/library-module-row.c:110
 msgid "Installed"
 msgstr ""
 
@@ -782,7 +920,7 @@ msgstr ""
 msgid "Source connection OK"
 msgstr ""
 
-#: src/library-page.c:807
+#: src/library-page.c:807 src/library-install-queue.c:158
 msgid "No source selected"
 msgstr ""
 
@@ -867,7 +1005,8 @@ msgstr ""
 msgid "Retry failed"
 msgstr ""
 
-#: src/library-page.c:1376
+#: src/library-page.c:1376 src/library-install-queue.c:98
+#: src/library-install-queue.c:279
 msgid "Pause"
 msgstr ""
 
@@ -907,19 +1046,19 @@ msgstr ""
 msgid "All statuses"
 msgstr ""
 
-#: src/library-page.c:1396
+#: src/library-page.c:1396 src/library-module-row.c:103
 msgid "Not installed"
 msgstr ""
 
-#: src/library-page.c:1397
+#: src/library-page.c:1397 src/library-module-row.c:105
 msgid "Update available"
 msgstr ""
 
-#: src/library-page.c:1398
+#: src/library-page.c:1398 src/library-module-row.c:107
 msgid "Installed - local version is newer"
 msgstr ""
 
-#: src/library-page.c:1399
+#: src/library-page.c:1399 src/library-module-row.c:109
 msgid "Installed - up to date"
 msgstr ""
 
@@ -987,7 +1126,7 @@ msgstr ""
 msgid "Install / Update"
 msgstr ""
 
-#: src/library-page.c:1696
+#: src/library-page.c:1696 src/library-install-queue.c:430
 msgid "Remove"
 msgstr ""
 
@@ -1035,6 +1174,298 @@ msgstr ""
 msgid "Module details"
 msgstr ""
 
+#: src/library-install-queue.c:54
+msgid "Cannot refresh remote modules"
+msgstr ""
+
+#: src/library-install-queue.c:56
+msgid "Remote module list refreshed"
+msgstr ""
+
+#: src/library-install-queue.c:98 src/library-install-queue.c:284
+msgid "Resume"
+msgstr ""
+
+#: src/library-install-queue.c:126
+msgid "Updates finished with errors"
+msgstr ""
+
+#: src/library-install-queue.c:127
+msgid "All updates complete"
+msgstr ""
+
+#: src/library-install-queue.c:142
+msgid "Updating modules..."
+msgstr ""
+
+#: src/library-install-queue.c:177
+msgid "No updates available"
+msgstr ""
+
+#: src/library-install-queue.c:207
+msgid "Cannot check disk space"
+msgstr ""
+
+#: src/library-install-queue.c:219 src/library-install-queue.c:222
+msgid "Not enough disk space"
+msgstr ""
+
+#: src/library-install-queue.c:224
+#, c-format
+msgid "This module needs %s, but only %s is available."
+msgstr ""
+
+#: src/library-install-queue.c:280
+msgid "Resuming updates"
+msgstr ""
+
+#: src/library-install-queue.c:285
+msgid "Pausing after current module..."
+msgstr ""
+
+#: src/library-install-queue.c:317
+msgid "Installing module..."
+msgstr ""
+
+#: src/library-install-queue.c:340
+msgid "Module install failed"
+msgstr ""
+
+#: src/library-install-queue.c:366
+msgid "Updates paused"
+msgstr ""
+
+#: src/library-install-queue.c:373
+#, c-format
+msgid "Installed module %s"
+msgstr ""
+
+#: src/library-install-queue.c:395
+msgid "Removing module..."
+msgstr ""
+
+#: src/library-install-queue.c:423
+msgid "Remove module?"
+msgstr ""
+
+#: src/library-install-queue.c:426
+#, c-format
+msgid "Remove “%s” from your module library? This cannot be undone."
+msgstr ""
+
+#: src/library-install-queue.c:450
+msgid "Module removal failed"
+msgstr ""
+
+#: src/library-install-queue.c:452
+msgid "Module removed"
+msgstr ""
+
+#: src/library-install-queue.c:481
+msgid "Cancelling..."
+msgstr ""
+
+#: src/library-install-queue.c:498
+msgid "Installing..."
+msgstr ""
+
+#: src/library-install-queue.c:519 src/library-install-queue.c:523
+msgid "Downloading"
+msgstr ""
+
+#: src/library-install-queue.c:519 src/library-install-queue.c:523
+msgid "bytes"
+msgstr ""
+
+#: src/library-module-details.c:61
+#, c-format
+msgid ""
+"Type: %s\n"
+"Language: %s\n"
+"Version: %s\n"
+"Size: %s\n"
+"Source: %s\n"
+"License: %s"
+msgstr ""
+
+#: src/library-module-details.c:65 src/library-module-details.c:133
+#: src/library-module-details.c:135
+msgid "Not specified"
+msgstr ""
+
+#: src/library-module-details.c:79
+msgid "⚠ This module may not be readable by this version of gsword."
+msgstr ""
+
+#: src/library-module-details.c:81
+#, c-format
+msgid "Requires: %s"
+msgstr ""
+
+#: src/library-module-details.c:84
+#, c-format
+msgid "Conflicts: %s"
+msgstr ""
+
+#: src/library-module-details.c:89
+msgid "⚠ This module is encrypted and may require unlocking."
+msgstr ""
+
+#: src/library-module-details.c:102
+#, c-format
+msgid "Driver: %s\n"
+msgstr ""
+
+#: src/library-module-details.c:105
+#, c-format
+msgid "Encoding: %s\n"
+msgstr ""
+
+#: src/library-module-details.c:108
+#, c-format
+msgid "Versification: %s\n"
+msgstr ""
+
+#: src/library-module-details.c:112
+#, c-format
+msgid "Minimum SWORD version: %s\n"
+msgstr ""
+
+#: src/library-module-details.c:115
+#, c-format
+msgid "Module ID: %s\n"
+msgstr ""
+
+#: src/library-module-details.c:117
+#, c-format
+msgid "Config file: %s\n"
+msgstr ""
+
+#: src/library-module-details.c:120
+#, c-format
+msgid "Data path: %s"
+msgstr ""
+
+#: src/library-module-details.c:132
+#, c-format
+msgid ""
+"License: %s\n"
+"\n"
+"Copyright: %s"
+msgstr ""
+
+#: src/library-module-row.c:50
+msgid "Chinese"
+msgstr ""
+
+#: src/library-module-row.c:52
+msgid "English"
+msgstr ""
+
+#: src/library-module-row.c:54
+msgid "German"
+msgstr ""
+
+#: src/library-module-row.c:56
+msgid "French"
+msgstr ""
+
+#: src/library-module-row.c:58
+msgid "Spanish"
+msgstr ""
+
+#: src/library-module-row.c:60
+msgid "Portuguese"
+msgstr ""
+
+#: src/library-module-row.c:62
+msgid "Russian"
+msgstr ""
+
+#: src/library-module-row.c:64
+msgid "Korean"
+msgstr ""
+
+#: src/library-module-row.c:66
+msgid "Japanese"
+msgstr ""
+
+#: src/library-module-row.c:68
+msgid "Polish"
+msgstr ""
+
+#: src/library-module-row.c:70
+msgid "Ukrainian"
+msgstr ""
+
+#: src/library-module-row.c:72
+msgid "Arabic"
+msgstr ""
+
+#: src/library-source-dialog.c:49
+msgid "Enter a source name and host"
+msgstr ""
+
+#: src/library-source-dialog.c:56
+msgid "Invalid source settings"
+msgstr ""
+
+#: src/library-source-dialog.c:60
+msgid "Cannot add source"
+msgstr ""
+
+#: src/library-source-dialog.c:65 src/library-source-dialog.c:94
+msgid "Cannot save source"
+msgstr ""
+
+#: src/library-source-dialog.c:71
+msgid "Source added"
+msgstr ""
+
+#: src/library-source-dialog.c:90
+msgid "Cannot remove source"
+msgstr ""
+
+#: src/library-source-dialog.c:98
+msgid "Source removed"
+msgstr ""
+
+#: src/library-source-dialog.c:127
+msgid "Installation sources"
+msgstr ""
+
+#: src/library-source-dialog.c:132
+msgid "Configured sources"
+msgstr ""
+
+#: src/library-source-dialog.c:136
+msgid "No sources configured."
+msgstr ""
+
+#: src/library-source-dialog.c:175 src/library-source-dialog.c:201
+msgid "Add source"
+msgstr ""
+
+#: src/library-source-dialog.c:179
+msgid "Source name"
+msgstr ""
+
+#: src/library-source-dialog.c:181
+msgid "Host"
+msgstr ""
+
+#: src/library-source-dialog.c:184
+msgid "Module directory"
+msgstr ""
+
+#: src/library-source-dialog.c:189
+msgid "Username (optional)"
+msgstr ""
+
+#: src/library-source-dialog.c:192
+msgid "Password (optional)"
+msgstr ""
+
 #: src/module-sidebar.c:72 src/module-sidebar.c:110
 msgid "User"
 msgstr ""
@@ -1072,7 +1503,7 @@ msgstr ""
 msgid "Strong's numbers in this verse"
 msgstr ""
 
-#: src/study-panel.c:1108 src/study-panel.c:1305
+#: src/study-panel.c:1108 src/study-panel.c:1305 src/study-original.c:354
 msgid "Lexicon"
 msgstr ""
 
@@ -1104,7 +1535,7 @@ msgstr ""
 msgid "Lexicon history"
 msgstr ""
 
-#: src/study-panel.c:1237
+#: src/study-panel.c:1237 src/study-original.c:568
 msgid "Original text"
 msgstr ""
 
@@ -1116,12 +1547,68 @@ msgstr ""
 msgid "Copy original text"
 msgstr ""
 
-#: src/study-panel.c:1301 src/reader-html.c:346
+#: src/study-panel.c:1301 src/study-commentary.c:32 src/reader-html.c:346
 msgid "Commentary"
 msgstr ""
 
-#: src/study-panel.c:1308
+#: src/study-panel.c:1308 src/study-original.c:347
 msgid "Original"
+msgstr ""
+
+#: src/study-commentary.c:65 src/workspace-pane.c:525
+msgid "No commentary for this verse."
+msgstr ""
+
+#: src/study-commentary.c:72
+msgid "No commentary module is installed."
+msgstr ""
+
+#: src/study-lexicon.c:564
+msgid "No history"
+msgstr ""
+
+#: src/study-lexicon.c:659
+msgid "Lexicon entry copied"
+msgstr ""
+
+#: src/study-lexicon.c:690
+msgid "No lexicon module is installed."
+msgstr ""
+
+#: src/study-lexicon.c:730
+msgid "No entry for this lexicon key."
+msgstr ""
+
+#: src/study-original.c:349
+msgid "Strong's"
+msgstr ""
+
+#: src/study-original.c:351
+msgid "Morphology"
+msgstr ""
+
+#: src/study-original.c:358
+msgid "Translation"
+msgstr ""
+
+#: src/study-original.c:494
+msgid "Full translation"
+msgstr ""
+
+#: src/study-original.c:542
+msgid "No original-language Bible module is installed."
+msgstr ""
+
+#: src/study-original.c:559
+msgid "This verse is not available in the original-language module."
+msgstr ""
+
+#: src/study-original.c:581
+msgid "No word-level data for this verse."
+msgstr ""
+
+#: src/study-original.c:600
+msgid "No original text for this verse."
 msgstr ""
 
 #: src/workspace-page.c:250 src/workspace-page.c:819
@@ -1212,10 +1699,6 @@ msgstr ""
 msgid "No module selected."
 msgstr ""
 
-#: src/workspace-pane.c:525
-msgid "No commentary for this verse."
-msgstr ""
-
 #: src/workspace-pane.c:526
 msgid "No content for this reference."
 msgstr ""
@@ -1269,6 +1752,32 @@ msgstr ""
 msgid "Open reference"
 msgstr ""
 
+#: src/reader-context-menu.c:155 src/reader-toolbar.c:344
+msgid "Open a verse first"
+msgstr ""
+
+#: src/reader-context-menu.c:198 src/collections-page.c:822
+#: src/collections-page.c:896
+msgid "Verse lists"
+msgstr ""
+
+#: src/reader-context-menu.c:240
+msgid "Copy range"
+msgstr ""
+
+#: src/reader-context-menu.c:256
+msgid "Open note"
+msgstr ""
+
+#: src/reader-context-menu.c:258
+msgid "Toggle highlight"
+msgstr ""
+
+#: src/reader-context-menu.c:263 src/reader-toolbar.c:490
+#: src/reader-toolbar.c:784
+msgid "Add bookmark"
+msgstr ""
+
 #: src/reader-page.c:454
 msgid ""
 "No modules found.\n"
@@ -1315,10 +1824,6 @@ msgstr ""
 
 #: src/reader-page.c:1443
 msgid "No Bible text module is installed."
-msgstr ""
-
-#: src/reader-page.c:1484
-msgid "Find in chapter"
 msgstr ""
 
 #: src/reader-page.c:1492
@@ -1371,20 +1876,12 @@ msgstr ""
 msgid "Verse removed from favorites"
 msgstr ""
 
-#: src/reader-toolbar.c:344
-msgid "Open a verse first"
-msgstr ""
-
 #: src/reader-toolbar.c:454 src/bookmark-page.c:367
 msgid "Cannot add bookmark"
 msgstr ""
 
 #: src/reader-toolbar.c:458 src/bookmark-page.c:370
 msgid "Bookmark added"
-msgstr ""
-
-#: src/reader-toolbar.c:490 src/reader-toolbar.c:784
-msgid "Add bookmark"
 msgstr ""
 
 #: src/reader-toolbar.c:497 src/bookmark-page.c:440
@@ -1505,14 +2002,6 @@ msgstr ""
 
 #: src/preferences-dialog.c:203
 msgid "Choose module library"
-msgstr ""
-
-#: src/preferences-dialog.c:259
-msgid "Preferences"
-msgstr ""
-
-#: src/preferences-dialog.c:264
-msgid "Reading"
 msgstr ""
 
 #: src/preferences-dialog.c:266
@@ -1692,10 +2181,6 @@ msgstr ""
 
 #: src/plan-page.c:584
 msgid "Reading plan duplicated"
-msgstr ""
-
-#: src/plan-page.c:610
-msgid "Preview unavailable for this reference."
 msgstr ""
 
 #: src/plan-page.c:616
@@ -1919,10 +2404,6 @@ msgstr ""
 
 #: src/today-page.c:178
 msgid "Open devotion"
-msgstr ""
-
-#: src/today-page.c:182
-msgid "Open prayer"
 msgstr ""
 
 #: src/today-page.c:186
@@ -2350,10 +2831,6 @@ msgstr ""
 #: src/collections-page.c:760
 #, c-format
 msgid "Delete “%s” and all its verses?"
-msgstr ""
-
-#: src/collections-page.c:822 src/collections-page.c:896
-msgid "Verse lists"
 msgstr ""
 
 #: src/collections-page.c:825
