@@ -8,6 +8,7 @@
 
   <name>GSword</name>
   <summary>Bible study application for GNOME</summary>
+  <summary xml:lang="zh_CN">面向 GNOME 的圣经研读应用</summary>
 
   <description>
     <p>
@@ -19,35 +20,49 @@
       and original-language resources, personal notes and highlights, reading
       plans, and a module library for installing and updating SWORD content.
     </p>
+    <p xml:lang="zh_CN">
+      GSword 是一款 GTK4 圣经研读应用，可使用 SWORD 模块阅读、对照和研读圣经。
+    </p>
+    <p xml:lang="zh_CN">
+      它提供专注的阅读视图、多译本对照、注释和原文资源、个人笔记与高亮、
+      阅读计划，以及用于安装和更新 SWORD 内容的模块库。
+    </p>
   </description>
 
   <screenshots>
     <screenshot type="default">
       <caption>Read Scripture with a focused reading view</caption>
+      <caption xml:lang="zh_CN">使用专注的阅读视图阅读圣经</caption>
       <image type="source">https://raw.githubusercontent.com/yetist/gsword/main/data/screenshots/reader.png</image>
     </screenshot>
     <screenshot>
       <caption>Compare multiple Bible translations side by side</caption>
+      <caption xml:lang="zh_CN">并排对照多个圣经译本</caption>
       <image type="source">https://raw.githubusercontent.com/yetist/gsword/main/data/screenshots/compare.png</image>
     </screenshot>
     <screenshot>
       <caption>Study Bible maps with zoom and image export</caption>
+      <caption xml:lang="zh_CN">缩放和导出研经地图</caption>
       <image type="source">https://raw.githubusercontent.com/yetist/gsword/main/data/screenshots/maps.png</image>
     </screenshot>
     <screenshot>
       <caption>Keep notes, prayer, reading plans, and collections together</caption>
+      <caption xml:lang="zh_CN">集中管理笔记、祷告、阅读计划和收藏</caption>
       <image type="source">https://raw.githubusercontent.com/yetist/gsword/main/data/screenshots/personal.png</image>
     </screenshot>
     <screenshot>
       <caption>Follow a daily reading plan</caption>
+      <caption xml:lang="zh_CN">跟随每日阅读计划</caption>
       <image type="source">https://raw.githubusercontent.com/yetist/gsword/main/data/screenshots/plans.png</image>
     </screenshot>
     <screenshot>
       <caption>Install and manage SWORD modules</caption>
+      <caption xml:lang="zh_CN">安装和管理 SWORD 模块</caption>
       <image type="source">https://raw.githubusercontent.com/yetist/gsword/main/data/screenshots/library.png</image>
     </screenshot>
     <screenshot>
       <caption>Search across installed modules</caption>
+      <caption xml:lang="zh_CN">跨已安装模块搜索</caption>
       <image type="source">https://raw.githubusercontent.com/yetist/gsword/main/data/screenshots/search.png</image>
     </screenshot>
   </screenshots>

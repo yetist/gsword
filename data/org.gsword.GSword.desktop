@@ -4,10 +4,13 @@
 Type=Application
 Name=GSword
 GenericName=Bible Study
+GenericName[zh_CN]=圣经研读
 Comment=Read and study the Bible with SWORD modules
+Comment[zh_CN]=使用 SWORD 模块阅读和研读圣经
 Exec=gsword
 Icon=org.gsword.GSword
 Terminal=false
 Categories=Education;
 Keywords=Bible;Scripture;Study;Christian;SWORD;
+Keywords[zh_CN]=圣经;经文;研读;基督教;SWORD;
 StartupNotify=true
