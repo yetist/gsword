@@ -269,6 +269,9 @@ if get_option('tests')
           'GDK_BACKEND=x11',
           'GSK_RENDERER=cairo',
           'WEBKIT_DISABLE_COMPOSITING_MODE=1',
+          # GitHub Actions runners cannot create the loopback interface
+          # inside WebKit's bubblewrap sandbox.
+          'WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1',
           'NO_AT_BRIDGE=1',
           'GTK_A11Y=none',
         ],
