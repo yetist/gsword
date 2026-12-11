@@ -867,7 +867,6 @@ gsword_window_build(GswordWindow *self)
                 }
                 g_clear_object(&monitor);
             }
-            g_clear_object(&monitors);
         }
         gtk_window_set_default_size(GTK_WINDOW(self), width, height);
     }
